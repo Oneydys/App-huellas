@@ -45,7 +45,7 @@ export async function POST(request: Request) {
 
   const r = await iniciarSesionSupabase(config, datos.data.correo, datos.data.contrasena);
   if (!r.ok) {
-    const estado = r.motivo === "credenciales" ? 401 : 502;
+    const estado = r.motivo === "credenciales" ? 401 : r.motivo === "no-confirmado" ? 403 : 502;
     return NextResponse.json({ error: r.motivo }, { status: estado, headers: SIN_CACHE });
   }
 

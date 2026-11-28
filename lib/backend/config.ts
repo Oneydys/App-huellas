@@ -74,6 +74,17 @@ export function leerHottok(entorno: Entorno = process.env): string | null {
 }
 
 /**
+ * Dirección pública del sitio para los enlaces de los correos (confirmación y recuperación).
+ * Es una variable fija del servidor: no depende de la cabecera Host de la petición.
+ * Sin ella, o si no es https (o localhost), devuelve null y las rutas de correo no envían nada.
+ */
+export function leerUrlPublica(entorno: Entorno = process.env): string | null {
+  const valor = leerValor(entorno, "PUBLIC_SITE_URL").replace(/\/+$/, "");
+  if (valor === "" || !esUrlAceptable(valor)) return null;
+  return valor;
+}
+
+/**
  * Solo lo que necesita el inicio de sesión: la dirección del proyecto y la clave pública.
  * No usa SUPABASE_SERVICE_ROLE_KEY: esa clave es de administrador y nunca se requiere para entrar.
  */

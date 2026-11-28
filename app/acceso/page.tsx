@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Marco } from "@/components/marco";
@@ -12,7 +13,7 @@ import { Logotipo } from "@/components/ui/mascota-avatar";
 import { NavLegal } from "@/components/nav-legal";
 import { personajePorId } from "@/lib/personajes";
 import { avisosDePlantilla } from "@/lib/plantilla";
-import { accesoRealConfigurado, iniciarSesionConContrasena, solicitarAcceso } from "@/lib/servicios";
+import { accesoRealConfigurado, iniciarSesionConContrasena, reenviarConfirmacion, solicitarAcceso } from "@/lib/servicios";
 import { useHuellas } from "@/lib/store/hooks";
 
 export default function Acceso() {
@@ -24,6 +25,7 @@ export default function Acceso() {
   const [enCurso, setEnCurso] = useState(false);
   // Demostración solo sin Supabase. Mientras no se sabe el estado, el botón queda oculto.
   const [demoDisponible, setDemoDisponible] = useState(false);
+  const [avisoCorreo, setAvisoCorreo] = useState("");
 
   useEffect(() => {
     let vigente = true;
@@ -34,6 +36,16 @@ export default function Acceso() {
       vigente = false;
     };
   }, []);
+
+  async function reenviarCorreo() {
+    setError("");
+    const r = await reenviarConfirmacion(correo);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    setAvisoCorreo("Si el correo tiene una cuenta sin confirmar, te enviamos otro enlace. Revisa también la carpeta de spam.");
+  }
 
   async function enviar() {
     setError("");
@@ -131,6 +143,18 @@ export default function Acceso() {
               </Boton>
             )}
           </form>
+          <div className="mt-6 flex flex-col items-center gap-3 text-center text-cuerpo">
+            <Link href="/acceso/registro" className="font-black underline">
+              Crear cuenta
+            </Link>
+            <Link href="/acceso/recuperar" className="font-black underline">
+              Olvidé mi contraseña
+            </Link>
+            <button type="button" onClick={() => reenviarCorreo()} className="font-bold text-suave-texto underline">
+              No me llegó el correo de confirmación
+            </button>
+            {avisoCorreo && <p className="text-suave-texto">{avisoCorreo}</p>}
+          </div>
           {avisosDePlantilla && (
             <Aviso className="mt-6">
               Acceso simulado: no crea cuentas ni envía o guarda tu correo. Los datos quedan en este dispositivo.
