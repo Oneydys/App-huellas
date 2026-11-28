@@ -127,3 +127,25 @@ export function crearDepsAccesoSupabase(
     },
   };
 }
+
+/**
+ * Correo e ID del usuario de una sesión. Solo sirve para mostrárselo al propio dueño de la sesión
+ * en Perfil. Devuelve null si el token no es válido. Nunca devuelve el token ni claves.
+ */
+export async function consultarUsuarioSupabase(
+  config: Pick<ConfigSupabase, "url" | "anonKey">,
+  token: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ id: string; correo: string } | null> {
+  const res = await fetchFn(`${config.url}/auth/v1/user`, {
+    headers: { apikey: config.anonKey, Authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(TIEMPO_MAXIMO_MS),
+  });
+  if (res.status === 401 || res.status === 403) return null;
+  if (!res.ok) throw new ErrorSupabase(res.status, "leer el usuario");
+  const usuario = (await res.json().catch(() => null)) as { id?: unknown; email?: unknown } | null;
+  if (!usuario || typeof usuario.id !== "string" || !FORMATO_UUID.test(usuario.id)) return null;
+  if (typeof usuario.email !== "string" || usuario.email === "") return null;
+  return { id: usuario.id, correo: usuario.email };
+}

@@ -125,6 +125,18 @@ export async function nuevaContrasena(token: string, contrasena: string): Promis
   return { ok: true };
 }
 
+/** Correo de la sesión activa, para mostrarlo en Perfil al propio dueño. null si no hay sesión o no aplica. */
+export async function correoDeSesion(): Promise<string | null> {
+  try {
+    const res = await fetch("/api/acceso/sesion", { cache: "no-store" });
+    if (!res.ok) return null;
+    const datos = (await res.json().catch(() => null)) as { correo?: unknown } | null;
+    return typeof datos?.correo === "string" ? datos.correo : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Cierra la sesión del servidor. Nunca falla de forma visible: la pantalla sigue funcionando. */
 export async function cerrarSesion(): Promise<void> {
   try {

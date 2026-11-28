@@ -3,7 +3,7 @@
 import { ChevronRight, Cookie, Download, FileText, PawPrint, RotateCcw, ShieldCheck, Siren, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DialogoQuitarDemo } from "@/components/quitar-demo";
 import { Aviso } from "@/components/ui/aviso";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
@@ -11,7 +11,7 @@ import { Boton, BotonLink } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
 import { Hoja } from "@/components/ui/hoja";
 import { crearDemo } from "@/lib/demo";
-import { cerrarSesion } from "@/lib/servicios";
+import { cerrarSesion, correoDeSesion } from "@/lib/servicios";
 import { descargarArchivo } from "@/lib/descargar";
 import { formatearFecha } from "@/lib/fechas";
 import { limiteDeMascotas, PLANTILLA } from "@/lib/plantilla";
@@ -48,6 +48,17 @@ export default function Perfil() {
   const [errorCopia, setErrorCopia] = useState("");
   const [quitarDemo, setQuitarDemo] = useState(false);
   const [borrarTodo, setBorrarTodo] = useState(false);
+  // Correo de la sesión activa. Solo lo ve el dueño de la sesión, en esta pantalla privada.
+  const [correo, setCorreo] = useState<string | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    correoDeSesion().then((valor) => {
+      if (vigente) setCorreo(valor);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
   const demo = hayDatosDemo(estado);
   const plan = planVigente(estado, hoy);
   const enPrueba = plan === "prueba-simulada";
@@ -68,6 +79,7 @@ export default function Perfil() {
       <Aparece>
         <p className="text-etiqueta font-black tracking-wider text-suave-texto">PERFIL</p>
         <h1 className="text-display font-black tracking-tight">Tu cuenta</h1>
+        {correo && <p className="mt-2 text-cuerpo text-suave-texto">Sesión iniciada como {correo}</p>}
       </Aparece>
 
       <Aparece className="rounded-tarjeta bg-hundido p-4">
