@@ -10,7 +10,7 @@ test("la portada repite un único CTA primario con id y data-evento estables", a
     const cta = page.locator(`#${id}`);
     await expect(cta).toHaveCount(1);
     await expect(cta).toHaveAttribute("data-evento", "inicio-compra");
-    await expect(cta).toHaveAttribute("href", "/onboarding");
+    await expect(cta).toHaveAttribute("href", "/paywall");
   }
   // Ningún otro enlace o botón de la portada se mide como inicio de compra.
   await expect(page.locator('[data-evento="inicio-compra"]')).toHaveCount(IDS_CTA.length);

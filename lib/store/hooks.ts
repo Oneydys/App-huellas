@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useSyncExternalStore } from "react";
+import { useAlmacenInyectado } from "./contexto";
 import { hoyISO, type FechaISO } from "../fechas";
 import { mascotaActiva } from "./selectores";
 import { despachar, ESTADO_SERVIDOR, obtenerEstado, suscribir } from "./store";
@@ -21,10 +22,15 @@ export interface Peluvet {
 }
 
 export function useHuellas(): Peluvet {
-  const estado = useSyncExternalStore(suscribir, obtenerEstado, () => ESTADO_SERVIDOR);
+  const inyectado = useAlmacenInyectado();
+  const estado = useSyncExternalStore(
+    inyectado ? inyectado.suscribir : suscribir,
+    inyectado ? inyectado.obtener : obtenerEstado,
+    () => ESTADO_SERVIDOR,
+  );
   const listo = useSyncExternalStore(sinSuscripcion, () => true, () => false);
   const hoy = listo ? hoyISO() : "";
-  const accion = useCallback((a: Accion) => despachar(a), []);
+  const accion = useCallback((a: Accion) => (inyectado ? inyectado.despachar(a) : despachar(a)), [inyectado]);
   return { estado, listo, hoy, mascota: mascotaActiva(estado), despachar: accion };
 }
 

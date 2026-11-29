@@ -10,7 +10,6 @@ import { Aparece, Escalonado } from "@/components/ui/aparece";
 import { Boton, BotonLink } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
 import { Hoja } from "@/components/ui/hoja";
-import { crearDemo } from "@/lib/demo";
 import { cerrarSesion, correoDeSesion } from "@/lib/servicios";
 import { descargarArchivo } from "@/lib/descargar";
 import { formatearFecha } from "@/lib/fechas";
@@ -155,9 +154,9 @@ export default function Perfil() {
             Quitar datos de demostración
           </Boton>
         ) : (
-          <Boton variante="secundario" onClick={() => despachar({ tipo: "demo/cargar", demo: crearDemo(hoy) })}>
-            Cargar datos de demostración
-          </Boton>
+          <BotonLink href="/demostracion" variante="secundario">
+            Ver la demostración
+          </BotonLink>
         )}
       </Aparece>
 

@@ -3,9 +3,7 @@
 import { CalendarDays, IdCard, PencilLine } from "lucide-react";
 import Image from "next/image";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
-import { Boton, BotonLink } from "@/components/ui/boton";
-import { crearDemo } from "@/lib/demo";
-import { useHuellas } from "@/lib/store/hooks";
+import { BotonLink } from "@/components/ui/boton";
 import { useBaseDelPanel } from "@/lib/rutas";
 
 const PASOS = [
@@ -17,7 +15,6 @@ const PASOS = [
 /** Estado vacío: el usuario real empieza sin datos y puede crear su mascota o ver la demostración. */
 export function SinMascota() {
   const base = useBaseDelPanel();
-  const { hoy, despachar } = useHuellas();
   return (
     <Escalonado className="flex flex-1 flex-col gap-6 py-2">
       <Aparece>
@@ -61,9 +58,9 @@ export function SinMascota() {
 
       <Aparece className="flex flex-col gap-3">
         <BotonLink href={`${base}/mascotas/nueva`}>Crear su carnet</BotonLink>
-        <Boton variante="secundario" onClick={() => despachar({ tipo: "demo/cargar", demo: crearDemo(hoy) })}>
+        <BotonLink href="/demostracion" variante="secundario">
           Ver con datos de demostración
-        </Boton>
+        </BotonLink>
       </Aparece>
     </Escalonado>
   );

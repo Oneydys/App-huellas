@@ -165,6 +165,8 @@ test("el onboarding muestra el carnet listo tras el nombre, responde dudas y lle
   await page.goto("/");
   // La portada repite el mismo CTA (arriba, a mitad y al final): se usa el primero visible.
   await page.getByRole("link", { name: "Crear el carnet de mi mascota" }).first().click();
+  await expect(page).toHaveURL(/\/paywall$/);
+  await page.getByRole("button", { name: "Seguir con el plan gratis" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
   await page.getByRole("button", { name: /Gato mestizo/ }).click();
@@ -184,8 +186,7 @@ test("el onboarding muestra el carnet listo tras el nombre, responde dudas y lle
   await expect(page.getByRole("heading", { name: "¿Tienes dudas?" })).toBeVisible();
   await page.getByRole("button", { name: "Guardar y continuar" }).click();
 
-  await expect(page).toHaveURL(/\/paywall$/);
-  await expect(page.getByRole("heading", { name: "Ya puedes usar el carnet de Michi" })).toBeVisible();
+  await expect(page).toHaveURL(/\/acceso$/);
   expect(errores).toEqual([]);
 });
 

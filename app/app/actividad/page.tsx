@@ -1,6 +1,7 @@
 "use client";
 
 import { Footprints } from "lucide-react";
+import { useSoloLectura } from "@/lib/rutas";
 import { ICONOS_ACTIVIDAD } from "@/components/iconos";
 import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
@@ -35,6 +36,7 @@ function IconoActividad({ tipo }: { tipo: TipoActividad }) {
 export default function ActividadDiaria() {
   const { mascota, hoy, registros } = useVistaMascota();
   const { abrir } = useRegistroRapido();
+  const soloLectura = useSoloLectura();
   if (!mascota) return <SinMascota />;
 
   const resumen = actividadDelDia(registros, mascota.id, hoy);
@@ -61,9 +63,11 @@ export default function ActividadDiaria() {
           </span>
           <h2 className="text-titulo font-black">¡Comienza una nueva aventura!</h2>
           <p className="text-cuerpo text-suave-texto">Todavía no has registrado actividades de esta mascota.</p>
-          <Boton className="w-full" onClick={() => abrir({ tipo: "actividad" })}>
-            Registrar primera actividad
-          </Boton>
+          {!soloLectura && (
+            <Boton className="w-full" onClick={() => abrir({ tipo: "actividad" })}>
+              Registrar primera actividad
+            </Boton>
+          )}
         </Aparece>
       ) : (
         <>
@@ -99,9 +103,11 @@ export default function ActividadDiaria() {
             <p className="text-etiqueta font-extrabold text-suave-texto">
               Objetivo de referencia: {objetivo} min. Lo eliges tú en Mascotas: es una referencia configurable, no una recomendación veterinaria ni una obligación.
             </p>
-            <Boton variante="turquesa" onClick={() => abrir({ tipo: "actividad" })}>
-              Registrar actividad
-            </Boton>
+            {!soloLectura && (
+              <Boton variante="turquesa" onClick={() => abrir({ tipo: "actividad" })}>
+                Registrar actividad
+              </Boton>
+            )}
           </Aparece>
 
           <Aparece className="flex flex-col gap-3">

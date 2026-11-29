@@ -31,7 +31,7 @@ export function TarjetaCarnet({
         <ellipse cx="94" cy="52" rx="9" ry="12" />
       </svg>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center pr-2">
-        <p className="text-etiqueta font-black tracking-wider">{etiqueta}</p>
+        <p className="text-etiqueta font-black tracking-wider" style={{ whiteSpace: "nowrap" }}>{etiqueta}</p>
         <h1
           className={
             nombreLargo

@@ -18,6 +18,7 @@ export type Accion =
   | { tipo: "mascota/eliminar"; id: string }
   | { tipo: "mascota/activar"; id: string }
   | { tipo: "registro/agregar"; registro: Registro }
+  | { tipo: "registro/editar"; registro: Registro }
   | { tipo: "registro/eliminar"; id: string }
   | { tipo: "cuidado/programar"; cuidado: CuidadoProgramado }
   | { tipo: "cuidado/completar"; id: string; fecha: FechaISO }
@@ -75,6 +76,12 @@ export function reducir(estado: EstadoApp, accion: Accion): EstadoApp {
       if (!estado.mascotas.some((m) => m.id === accion.registro.mascotaId)) return estado;
       if (estado.registros.some((r) => r.id === accion.registro.id)) return estado;
       return { ...estado, registros: [...estado.registros, accion.registro] };
+    case "registro/editar": {
+      // Solo se corrige un registro existente de la misma mascota; el id y la mascota no cambian.
+      const existe = estado.registros.some((r) => r.id === accion.registro.id && r.mascotaId === accion.registro.mascotaId);
+      if (!existe) return estado;
+      return { ...estado, registros: estado.registros.map((r) => (r.id === accion.registro.id ? accion.registro : r)) };
+    }
     case "registro/eliminar":
       return { ...estado, registros: estado.registros.filter((r) => r.id !== accion.id) };
     case "cuidado/programar":

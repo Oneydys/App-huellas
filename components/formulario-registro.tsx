@@ -30,6 +30,32 @@ import { useBaseDelPanel } from "@/lib/rutas";
 
 type Valores = Record<string, string>;
 
+/** Valores del formulario a partir de un registro guardado, para corregirlo. */
+function valoresDe(r: Registro): Valores {
+  const comun: Valores = { fecha: r.fecha, nota: r.nota ?? "" };
+  switch (r.tipo) {
+    case "vacuna":
+      return { ...comun, nombre: r.nombre, proximaFecha: r.proximaFecha ?? "" };
+    case "desparasitacion":
+      return { ...comun, via: r.via, producto: r.producto ?? "" };
+    case "peso":
+      return { ...comun, kg: String(r.kg).replace(".", ",") };
+    case "visita":
+      return { ...comun, motivo: r.motivo, lugar: r.lugar ?? "" };
+    case "observacion":
+      return { fecha: r.fecha, texto: r.texto };
+    case "medicamento":
+      return { ...comun, nombre: r.nombre, dosis: r.dosis ?? "", fin: r.fin ?? "" };
+    case "actividad":
+      return {
+        ...comun,
+        tipoActividad: r.tipoActividad,
+        minutos: String(r.minutos),
+        distanciaKm: r.distanciaKm !== undefined ? String(r.distanciaKm).replace(".", ",") : "",
+      };
+  }
+}
+
 function armarDatos(tipo: TipoRegistro, v: Valores, mascotaId: string): Record<string, unknown> {
   const comun = { mascotaId, tipo, fecha: v.fecha };
   switch (tipo) {
@@ -69,13 +95,15 @@ interface Props extends OpcionesRegistro {
   /** Dentro de la hoja rápida no hay título propio ni enlace al carnet. */
   enHoja?: boolean;
   alTerminar?: () => void;
+  /** Si se indica, el formulario corrige este registro en lugar de crear uno nuevo. */
+  editar?: Registro | null;
 }
 
-export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, enHoja = false, alTerminar }: Props) {
+export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, enHoja = false, alTerminar, editar = null }: Props) {
   const base = useBaseDelPanel();
   const { mascota, hoy, calendario, registros, despachar } = useVistaMascota();
-  const [tipo, setTipo] = useState<TipoRegistro>(esTipo(tipoParam) ? tipoParam : "peso");
-  const [valores, setValores] = useState<Valores>({});
+  const [tipo, setTipo] = useState<TipoRegistro>(editar ? editar.tipo : esTipo(tipoParam) ? tipoParam : "peso");
+  const [valores, setValores] = useState<Valores>(() => (editar ? valoresDe(editar) : {}));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [guardado, setGuardado] = useState<Registro | null>(null);
 
@@ -97,6 +125,13 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
   function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!mascota) return;
+    if (editar) {
+      const corregido = crearRegistro(armarDatos(tipo, { ...valores, fecha }, mascota.id), { id: editar.id, hoy, especie: mascota.especie });
+      if (!corregido.ok) return setErrores(corregido.errores);
+      despachar({ tipo: "registro/editar", registro: corregido.registro });
+      setGuardado(corregido.registro);
+      return;
+    }
     const r = crearRegistro(armarDatos(tipo, { ...valores, fecha }, mascota.id), { id: nuevoId("r"), hoy, especie: mascota.especie });
     if (!r.ok) return setErrores(r.errores);
     despachar({ tipo: "registro/agregar", registro: r.registro });
@@ -112,7 +147,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
         <span className="celebrar grid size-20 place-items-center rounded-full bg-naranja text-tinta shadow-boton">
           <Check aria-hidden className="size-10" strokeWidth={3} />
         </span>
-        <h2 className="mt-6 text-titulo font-black">Guardado en el carnet de {mascota.nombre}</h2>
+        <h2 className="mt-6 text-titulo font-black">{editar ? "Cambios guardados" : `Guardado en el carnet de ${mascota.nombre}`}</h2>
         <p className="mt-2 max-w-xs text-cuerpo text-suave-texto">
           {ETIQUETA_TIPO[guardado.tipo]} del {formatearFecha(guardado.fecha)}.
         </p>
@@ -129,11 +164,12 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
           </p>
         )}
         <div className="mt-8 flex w-full flex-col gap-3">
-          {enHoja ? (
+          {enHoja || editar ? (
             <Boton onClick={alTerminar}>Listo</Boton>
           ) : (
             <BotonLink href={`${base}/carnet`}>Ver el carnet</BotonLink>
           )}
+          {!editar && (
           <Boton
             variante="secundario"
             onClick={() => {
@@ -143,6 +179,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
           >
             Registrar otro
           </Boton>
+          )}
         </div>
       </section>
     );
@@ -151,15 +188,16 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
   return (
     <div className={cn("flex flex-col", enHoja ? "gap-4" : "gap-6")}>
       <div className="flex flex-col gap-4">
-        {!enHoja && (
+        {!enHoja && !editar && (
           <div>
             <p className="text-etiqueta font-black tracking-wider text-suave-texto">REGISTRAR</p>
             <h1 className="text-display font-black tracking-tight">Para {mascota.nombre}</h1>
           </div>
         )}
-        <SelectorMascota />
+        {!editar && <SelectorMascota />}
       </div>
 
+      {!editar && (
       <div role="radiogroup" aria-label="Tipo de registro" className="grid grid-cols-2 gap-2">
         {TIPOS_REGISTRO.map((t) => {
           const activo = t === tipo;
@@ -181,6 +219,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
           );
         })}
       </div>
+      )}
 
       <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
         {tipo === "vacuna" && (
@@ -337,7 +376,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
         {Object.values(errores).some(Boolean) && (
           <Aviso tono="aviso">Revisa los campos marcados para poder guardar.</Aviso>
         )}
-        <Boton type="submit">Guardar registro</Boton>
+        <Boton type="submit">{editar ? "Guardar cambios" : "Guardar registro"}</Boton>
       </form>
     </div>
   );

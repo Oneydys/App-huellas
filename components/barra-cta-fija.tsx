@@ -38,7 +38,7 @@ export function BarraCtaFija({ observar }: { observar: string }) {
       <BotonLink
         id="cta-inicio-fija"
         data-evento="inicio-compra"
-        href={tiene ? destinoContinuar(estado.accesoSimulado, configurado) : "/onboarding"}
+        href={tiene ? destinoContinuar(estado.accesoSimulado, configurado) : "/paywall"}
         tabIndex={visible ? 0 : -1}
         className="min-h-16! w-full"
       >

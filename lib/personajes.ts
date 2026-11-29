@@ -3,7 +3,7 @@
 // Los personajes 3D anteriores (tabby, longhair, beagle, husky) se conservan en la misma carpeta como respaldo.
 export type Especie = "perro" | "gato";
 
-export const IDS_PERSONAJE = ["europeo", "persa", "beagle", "husky"] as const;
+export const IDS_PERSONAJE = ["europeo", "persa", "beagle", "husky", "toby"] as const;
 export type IdPersonaje = (typeof IDS_PERSONAJE)[number];
 
 export interface Personaje {
@@ -53,6 +53,16 @@ export const PERSONAJES: readonly Personaje[] = [
     alt: "Perro Shih Tzu con lazo rosa y dije dorado de hueso con huellita",
     nombreSugerido: "Mía",
   },
+  {
+    // PROVISIONAL: foto de Toby de la demostración. Sustituir por la imagen definitiva de Toby (bandana turquesa y placa naranja).
+    id: "toby",
+    especie: "perro",
+    nombre: "Perro Toby",
+    imagen: "/images/personajes/toby-provisional.webp",
+    dije: "Pendiente de confirmar",
+    alt: "Perro golden retriever, imagen provisional de Toby",
+    nombreSugerido: "Toby",
+  },
 ];
 
 export function personajePorId(id: IdPersonaje): Personaje {
@@ -66,3 +76,9 @@ export function personajesDe(especie: Especie): Personaje[] {
 }
 
 export const ETIQUETA_ESPECIE: Record<Especie, string> = { perro: "Perro", gato: "Gato" };
+
+/** Personajes que se ofrecen según el plan. Gratis: Milo y Toby. Pro: los cuatro originales. */
+export function personajesPermitidos(plan: "gratis" | "prueba-simulada"): readonly Personaje[] {
+  const ids: readonly IdPersonaje[] = plan === "prueba-simulada" ? ["europeo", "persa", "beagle", "husky"] : ["europeo", "toby"];
+  return PERSONAJES.filter((p) => ids.includes(p.id));
+}

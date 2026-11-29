@@ -1,21 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { BotonLink, Boton } from "@/components/ui/boton";
+import { BotonLink } from "@/components/ui/boton";
 import { Esqueleto } from "@/components/ui/esqueleto";
-import { crearDemo } from "@/lib/demo";
 import { destinoContinuar, useAccesoRealConfigurado } from "@/lib/acceso-real";
 import { useHuellas } from "@/lib/store/hooks";
 
 /** Botones de la portada: cambian si ya hay una mascota guardada en este dispositivo. El principal mide 64 px en la portada. */
 export function AccionesInicio() {
-  const router = useRouter();
-  const { listo, estado, mascota, hoy, despachar } = useHuellas();
+  const { listo, estado, mascota } = useHuellas();
   // Modificador "!" de Tailwind 4: sustituye el mínimo de 56 px de la variante primaria, sin depender del orden del CSS.
   const principal = "min-h-16! md:w-full";
-  // La demostración existe solo sin Supabase. Mientras no se sabe el estado, el botón queda oculto.
   const configurado = useAccesoRealConfigurado();
-  const demoDisponible = configurado === false;
 
   if (!listo) {
     return (
@@ -39,26 +34,15 @@ export function AccionesInicio() {
     );
   }
 
+  // Dos accesos: demostración con Milo (ruta independiente, sin registro ni pago) y creación del carnet propio.
   return (
     <div className="flex flex-col gap-3">
-      <BotonLink id="cta-inicio-arriba" data-evento="inicio-compra" href="/onboarding" className={principal}>
-        Crear el carnet de mi mascota
+      <BotonLink id="cta-demo-milo" data-evento="ver-demostracion" href="/demostracion" variante="secundario">
+        Entra al carnet de Milo
       </BotonLink>
-      {demoDisponible && (
-        <Boton
-          id="cta-ver-demo"
-          data-evento="ver-demostracion"
-          data-captura="oculto"
-          variante="secundario"
-          onClick={() => {
-            // La demo ya trae una mascota, así que salta el onboarding, pero pasa por planes y acceso.
-            despachar({ tipo: "demo/cargar", demo: crearDemo(hoy) });
-            router.push("/paywall");
-          }}
-        >
-          Ver con datos de demostración
-        </Boton>
-      )}
+      <BotonLink id="cta-inicio-arriba" data-evento="inicio-compra" href="/paywall" className={principal}>
+        Entra al carnet de mi mascota
+      </BotonLink>
     </div>
   );
 }
@@ -75,7 +59,7 @@ export function CtaPrincipal({ id }: { id: string }) {
     <BotonLink
       id={id}
       data-evento="inicio-compra"
-      href={mascota ? destinoContinuar(estado.accesoSimulado, configurado) : "/onboarding"}
+      href={mascota ? destinoContinuar(estado.accesoSimulado, configurado) : "/paywall"}
       className="min-h-16! md:w-full"
     >
       {mascota ? `Continuar con ${mascota.nombre}` : "Crear el carnet de mi mascota"}

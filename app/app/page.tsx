@@ -1,6 +1,7 @@
 "use client";
 
 import { Siren } from "lucide-react";
+import { useSoloLectura } from "@/lib/rutas";
 import Link from "next/link";
 import { ActividadHoy } from "@/components/actividad-hoy";
 import { CuidadoDestacado } from "@/components/cuidado";
@@ -39,6 +40,7 @@ const CORTO: Record<EstadoCategoria, string> = {
 
 export default function Inicio() {
   const base = useBaseDelPanel();
+  const soloLectura = useSoloLectura();
   const { mascota, hoy, registros, calendario, destacado } = useVistaMascota();
   const { abrir } = useRegistroRapido();
   const hechoHoy = useHechoHoy();
@@ -62,13 +64,15 @@ export default function Inicio() {
           <span aria-hidden className="pointer-events-none absolute -bottom-12 -left-8 size-32 rounded-full bg-naranja/25" />
           <div className="relative">
             <TarjetaCarnet mascota={mascota} hoy={hoy} />
-            <BotonLink
-              href={`${base}/mascotas?editar=${encodeURIComponent(mascota.id)}`}
-              variante="secundario"
-              className="mt-3 w-full bg-papel"
-            >
-              Editar datos de {mascota.nombre}
-            </BotonLink>
+            {!soloLectura && (
+              <BotonLink
+                href={`${base}/mascotas?editar=${encodeURIComponent(mascota.id)}`}
+                variante="secundario"
+                className="mt-3 w-full bg-papel"
+              >
+                Editar datos de {mascota.nombre}
+              </BotonLink>
+            )}
           </div>
         </div>
       </Aparece>
@@ -82,11 +86,11 @@ export default function Inicio() {
         {destacado ? (
           <CuidadoDestacado propuesta={destacado}>
             <div className="mt-4 flex flex-col gap-2">
-              {sePuedeHacerYa ? (
+              {!soloLectura && (sePuedeHacerYa ? (
                 <Boton onClick={() => hechoHoy(destacado)}>Hecho hoy</Boton>
               ) : destacado.categoria === "peso" ? (
                 <Boton onClick={() => abrir({ tipo: "peso" })}>Anotar su peso</Boton>
-              ) : null}
+              ) : null)}
               <BotonLink href={`${base}/calendario`} variante="secundario" className="bg-papel">
                 Ver el calendario
               </BotonLink>

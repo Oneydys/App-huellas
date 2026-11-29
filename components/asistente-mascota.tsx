@@ -23,10 +23,11 @@ import {
   type Prioridad,
 } from "@/lib/mascota";
 import { nombreDePais, PAISES, type CodigoPais } from "@/lib/paises";
-import { ETIQUETA_ESPECIE, PERSONAJES, personajePorId, type IdPersonaje } from "@/lib/personajes";
+import { ETIQUETA_ESPECIE, personajePorId, personajesPermitidos, type IdPersonaje } from "@/lib/personajes";
 import { PLANTILLA } from "@/lib/plantilla";
 import { crearRegistro, parsearKg, type Registro } from "@/lib/registros";
 import { nuevoId, useHuellas } from "@/lib/store/hooks";
+import { planVigente } from "@/lib/store/selectores";
 import { cn } from "@/lib/cn";
 
 // Orden estratégico: promesa y especie → nombre (compromiso) → carnet listo (momento ajá) →
@@ -119,7 +120,7 @@ export function AsistenteMascota({
   modo: "inicial" | "agregar";
   alTerminar: () => void;
 }) {
-  const { despachar } = useHuellas();
+  const { despachar, estado } = useHuellas();
   const [paso, setPaso] = useState<Paso>("personaje");
   const [b, setB] = useState<Borrador>(INICIAL);
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -259,19 +260,21 @@ export function AsistenteMascota({
                   Elige a tu compañero
                 </h1>
                 <p className="mt-2 text-cuerpo font-bold">Crea el historial de tu perro o gato: vacunas, peso y visitas.</p>
-                {/* Ilustración de marca: llena la parte baja del bloque naranja. Es decorativa; el texto ya lo explica. */}
-                <div className="relative mx-auto mt-4 w-full">
-                  <span aria-hidden className="escenario-personaje absolute inset-0" />
-                  <MarcoFoto
-                    src="/images/personajes/golden-completo.webp"
-                    alt="Golden retriever sentado con collar azul y dije de estrella azul"
-                    priority
-                    className="w-[78%]"
-                  />
-                </div>
+                {/* Ilustración (solo en Pro; en Gratis no se muestra)  de marca: llena la parte baja del bloque naranja. Es decorativa; el texto ya lo explica. */}
+                {planVigente(estado, hoyISO()) === "prueba-simulada" && (
+                  <div className="relative mx-auto mt-4 w-full">
+                    <span aria-hidden className="escenario-personaje absolute inset-0" />
+                    <MarcoFoto
+                      src="/images/personajes/golden-completo.webp"
+                      alt="Golden retriever sentado con collar azul y dije de estrella azul"
+                      priority
+                      className="w-[78%]"
+                    />
+                  </div>
+                )}
               </div>
               <div role="group" aria-label="Personajes" className="mt-6 grid grid-cols-2 gap-3">
-                {PERSONAJES.map((p) => {
+                {personajesPermitidos(planVigente(estado, hoyISO())).map((p) => {
                   const activo = b.personaje === p.id;
                   return (
                     <button

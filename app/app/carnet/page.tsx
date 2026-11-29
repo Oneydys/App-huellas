@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Download, FileText, MapPinned, Plus, Share2, Trash2 } from "lucide-react";
+import { Download, FileText, MapPinned, Pencil, Plus, Share2, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { CarnetDigital } from "@/components/carnet-digital";
 import { useAvisos } from "@/components/toast";
@@ -10,6 +10,7 @@ import { IconoTipo } from "@/components/iconos";
 import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
+import { Hoja } from "@/components/ui/hoja";
 import { Boton, BotonLink } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/cn";
@@ -28,11 +29,14 @@ import {
   type TipoRegistro,
 } from "@/lib/registros";
 import { exportarJSON, nombreArchivoCopia } from "@/lib/store/almacen";
+import type { Registro } from "@/lib/registros";
 import { useVistaMascota } from "@/lib/store/vistas";
-import { useBaseDelPanel } from "@/lib/rutas";
+import { useBaseDelPanel, useSoloLectura } from "@/lib/rutas";
 
 // La imagen para compartir (canvas) solo se descarga la primera vez que se abre la hoja.
 const HojaCompartirCarnet = dynamic(() => import("@/components/compartir-carnet").then((m) => m.HojaCompartirCarnet));
+// El formulario de registro solo se carga al abrir la corrección de un registro.
+const FormularioRegistro = dynamic(() => import("@/components/formulario-registro").then((m) => m.FormularioRegistro));
 
 const TILES: { tipo: Extract<TipoRegistro, "peso" | "vacuna" | "desparasitacion" | "visita">; titulo: string }[] = [
   { tipo: "peso", titulo: "Último peso" },
@@ -43,11 +47,13 @@ const TILES: { tipo: Extract<TipoRegistro, "peso" | "vacuna" | "desparasitacion"
 
 export default function Carnet() {
   const base = useBaseDelPanel();
+  const soloLectura = useSoloLectura();
   const { mascota, hoy, registros, calendario, estado, despachar } = useVistaMascota();
   const [filtro, setFiltro] = useState<TipoRegistro | "todo">("todo");
   const { mostrar } = useAvisos();
   const [compartiendo, setCompartiendo] = useState(false);
   const [hojaMontada, setHojaMontada] = useState(false);
+  const [editando, setEditando] = useState<Registro | null>(null);
   const abrirCompartir = () => {
     setHojaMontada(true);
     setCompartiendo(true);
@@ -76,10 +82,12 @@ export default function Carnet() {
             <Share2 aria-hidden className="size-5" />
             Compartir carnet
           </Boton>
-          <BotonLink href={`${base}/carnet/perdida`} variante="secundario">
-            <MapPinned aria-hidden className="size-5" />
-            Tarjeta de mascota perdida
-          </BotonLink>
+          {!soloLectura && (
+            <BotonLink href={`${base}/carnet/perdida`} variante="secundario">
+              <MapPinned aria-hidden className="size-5" />
+              Tarjeta de mascota perdida
+            </BotonLink>
+          )}
         </div>
       </Aparece>
 
@@ -113,10 +121,12 @@ export default function Carnet() {
       <Aparece className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-titulo font-black">Historial</h2>
-          <BotonLink href={`${base}/registrar`} variante="secundario" className="min-h-11 px-4 text-cuerpo">
-            <Plus aria-hidden className="size-4" />
-            Agregar
-          </BotonLink>
+          {!soloLectura && (
+            <BotonLink href={`${base}/registrar`} variante="secundario" className="min-h-11 px-4 text-cuerpo">
+              <Plus aria-hidden className="size-4" />
+              Agregar
+            </BotonLink>
+          )}
         </div>
         <div role="group" aria-label="Filtrar historial" className="-mx-6 flex gap-2 sin-barra overflow-x-auto px-6 pb-1">
           {(["todo", ...TIPOS_REGISTRO] as const).map((t) => (
@@ -143,9 +153,11 @@ export default function Carnet() {
             <p className="mt-1 text-cuerpo text-suave-texto">
               Agrega una vacuna, un peso o una visita para iniciar su historial.
             </p>
-            <BotonLink href={`${base}/registrar`} className="mt-4">
-              Agregar el primero
-            </BotonLink>
+            {!soloLectura && (
+              <BotonLink href={`${base}/registrar`} className="mt-4">
+                Agregar el primero
+              </BotonLink>
+            )}
           </div>
         ) : (
           <ol className="flex flex-col rounded-tarjeta border border-linea bg-papel px-4">
@@ -164,20 +176,32 @@ export default function Carnet() {
                   {detalleRegistro(r) && <p className="mt-1 break-words text-cuerpo">{detalleRegistro(r)}</p>}
                   {r.origen === "demo" && <Chip data-captura="oculto" className="mt-2">DEMO</Chip>}
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Eliminar ${ETIQUETA_TIPO[r.tipo].toLowerCase()} del ${formatearFecha(r.fecha)}`}
-                  onClick={() => {
-                    despachar({ tipo: "registro/eliminar", id: r.id });
-                    mostrar(`Eliminamos «${ETIQUETA_TIPO[r.tipo]}» del ${formatearFecha(r.fecha, "corta")}.`, {
-                      etiqueta: "Deshacer",
-                      alHacer: () => despachar({ tipo: "registro/agregar", registro: r }),
-                    });
-                  }}
-                  className="grid size-11 shrink-0 place-items-center rounded-control text-suave-texto"
-                >
-                  <Trash2 aria-hidden className="size-5" />
-                </button>
+                {!soloLectura && (
+                  <>
+                  <button
+                    type="button"
+                    aria-label={`Editar ${ETIQUETA_TIPO[r.tipo].toLowerCase()} del ${formatearFecha(r.fecha)}`}
+                    onClick={() => setEditando(r)}
+                    className="grid size-11 shrink-0 place-items-center rounded-control text-suave-texto"
+                  >
+                    <Pencil aria-hidden className="size-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Eliminar ${ETIQUETA_TIPO[r.tipo].toLowerCase()} del ${formatearFecha(r.fecha)}`}
+                    onClick={() => {
+                      despachar({ tipo: "registro/eliminar", id: r.id });
+                      mostrar(`Eliminamos «${ETIQUETA_TIPO[r.tipo]}» del ${formatearFecha(r.fecha, "corta")}.`, {
+                        etiqueta: "Deshacer",
+                        alHacer: () => despachar({ tipo: "registro/agregar", registro: r }),
+                      });
+                    }}
+                    className="grid size-11 shrink-0 place-items-center rounded-control text-suave-texto"
+                  >
+                    <Trash2 aria-hidden className="size-5" />
+                  </button>
+                  </>
+                )}
               </li>
             ))}
           </ol>
@@ -204,6 +228,12 @@ export default function Carnet() {
       {hojaMontada && (
         <HojaCompartirCarnet abierta={compartiendo} alCerrar={() => setCompartiendo(false)} mascota={mascota} datos={datosCompartir} />
       )}
+
+      <Hoja abierta={editando !== null} titulo="Corregir registro" alCerrar={() => setEditando(null)}>
+        {editando && (
+          <FormularioRegistro key={editando.id} editar={editando} enHoja alTerminar={() => setEditando(null)} />
+        )}
+      </Hoja>
 
     </Escalonado>
   );

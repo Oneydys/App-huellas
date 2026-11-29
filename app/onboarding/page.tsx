@@ -13,7 +13,7 @@ export default function Onboarding() {
       <header className="mb-2">
         <Logotipo />
       </header>
-      <AsistenteMascota modo="inicial" alTerminar={() => router.push("/paywall")} />
+      <AsistenteMascota modo="inicial" alTerminar={() => router.push("/acceso")} />
       <NavLegal prefijo="Al continuar aceptas" className="mt-10" />
     </Marco>
   );

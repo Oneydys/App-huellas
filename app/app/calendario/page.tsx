@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { useSoloLectura } from "@/lib/rutas";
 import { useState } from "react";
 import { ChipsCuidado } from "@/components/cuidado";
 import { IconoTipo } from "@/components/iconos";
@@ -111,6 +112,7 @@ function FilaCuidado({
   alHecho: (p: PropuestaCuidado) => void;
   alAnotarPeso: () => void;
 }) {
+  const soloLectura = useSoloLectura();
   return (
     <li className="rounded-tarjeta border border-linea bg-papel p-4">
       <div className="flex items-start gap-3">
@@ -129,6 +131,7 @@ function FilaCuidado({
         <ChipsCuidado propuesta={p} />
       </div>
       {p.orientativo && <p className="mt-2 text-cuerpo font-bold text-aviso">{PLANTILLA.textos.avisoOrientativo}</p>}
+      {!soloLectura && (
       <div className="mt-3 flex flex-wrap gap-2">
         {p.categoria === "peso" ? (
           <Boton variante="secundario" className="min-h-11 px-4 text-cuerpo" onClick={alAnotarPeso}>
@@ -151,6 +154,7 @@ function FilaCuidado({
           </button>
         )}
       </div>
+      )}
     </li>
   );
 }
@@ -180,6 +184,7 @@ function RegistrosDelDia({ registros }: { registros: Registro[] }) {
 
 export default function Calendario() {
   const { mascota, hoy, calendario, registros, despachar } = useVistaMascota();
+  const soloLectura = useSoloLectura();
   const hechoHoy = useHechoHoy();
   const { abrir } = useRegistroRapido();
   const [visible, setVisible] = useState<{ anio: number; mes: number } | null>(null);
@@ -287,10 +292,12 @@ export default function Calendario() {
       <Aparece className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-titulo font-black">{dia ? formatearFecha(dia, "corta") : "Próximos cuidados"}</h2>
-          <Boton variante="secundario" className="min-h-11 px-4 text-cuerpo" onClick={() => setProgramando(true)}>
-            <Plus aria-hidden className="size-4" />
-            Programar
-          </Boton>
+          {!soloLectura && (
+            <Boton variante="secundario" className="min-h-11 px-4 text-cuerpo" onClick={() => setProgramando(true)}>
+              <Plus aria-hidden className="size-4" />
+              Programar
+            </Boton>
+          )}
         </div>
         {dia && registrosDia.length === 0 && lista.length === 0 ? (
           <p className="rounded-tarjeta bg-hundido p-4 text-cuerpo text-suave-texto">

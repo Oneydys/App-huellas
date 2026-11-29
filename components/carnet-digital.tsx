@@ -1,6 +1,7 @@
 "use client";
 
 import { Camera, Share2 } from "lucide-react";
+import { useSoloLectura } from "@/lib/rutas";
 import { useRef } from "react";
 import { CodigoQr } from "@/components/codigo-qr";
 import { useAvisos } from "@/components/toast";
@@ -16,6 +17,7 @@ import { useHuellas } from "@/lib/store/hooks";
 
 /** El carnet de la mascota como pieza propia: foto o personaje, datos y estado de vacunas según sus registros. */
 export function CarnetDigital({ mascota, datos, alCompartir }: { mascota: Mascota; datos: DatosCarnet; alCompartir: () => void }) {
+  const soloLectura = useSoloLectura();
   const { despachar } = useHuellas();
   const { mostrar } = useAvisos();
   const entrada = useRef<HTMLInputElement>(null);
@@ -58,6 +60,7 @@ export function CarnetDigital({ mascota, datos, alCompartir }: { mascota: Mascot
           <div className={cn("grid size-28 place-items-center overflow-hidden border-4 border-papel bg-hundido shadow-calida", mascota.foto ? "rounded-2xl" : "rounded-full")}>
             <MascotaAvatar personaje={mascota.personaje} foto={mascota.foto} tamano={mascota.foto ? 112 : 104} priority />
           </div>
+          {!soloLectura && (
           <button
             type="button"
             onClick={() => entrada.current?.click()}
@@ -66,7 +69,10 @@ export function CarnetDigital({ mascota, datos, alCompartir }: { mascota: Mascot
           >
             <Camera aria-hidden className="size-5" />
           </button>
+          )}
+          {!soloLectura && (
           <input ref={entrada} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden aria-label="Elegir una foto de la mascota" onChange={alElegirFoto} />
+          )}
         </div>
 
         <h1 className="mt-4 break-words text-display font-black tracking-tight">{datos.nombre}</h1>

@@ -15,12 +15,10 @@ import { cn } from "@/lib/cn";
 import { ahorroAnualPorcentaje, avisosDePlantilla, formatearPrecio, PLANTILLA, textoGarantia } from "@/lib/plantilla";
 import { iniciarSuscripcion, type PeriodoPlan } from "@/lib/servicios";
 import { useHuellas } from "@/lib/store/hooks";
-import { useRequiereMascota } from "@/lib/store/guardias";
 
 export default function Paywall() {
-  useRequiereMascota();
   const router = useRouter();
-  const { listo, mascota, hoy, despachar } = useHuellas();
+  const { listo, estado, mascota, hoy, despachar } = useHuellas();
   const [periodo, setPeriodo] = useState<PeriodoPlan>("anual");
   const [enCurso, setEnCurso] = useState(false);
   const [error, setError] = useState("");
@@ -35,7 +33,7 @@ export default function Paywall() {
         if (!r.ok) throw new Error(r.error);
       }
       despachar({ tipo: "plan/establecer", plan, hoy });
-      router.push("/acceso");
+      router.push(estado.mascotas.length > 0 ? "/acceso" : "/onboarding");
     } catch {
       // Si el servicio de planes falla, la persona nunca queda atrapada: puede seguir gratis.
       setError("No pudimos iniciar la prueba. Puedes intentarlo de nuevo o seguir con el plan gratis: tu historial no se pierde.");
@@ -60,14 +58,16 @@ export default function Paywall() {
       <header>
         <Logotipo />
       </header>
-      {!listo || !mascota ? (
+      {!listo ? (
         <div className="mt-6">
           <PantallaCargando />
         </div>
       ) : (
         <>
           <p className="mt-6 text-etiqueta font-black tracking-wider text-aviso">PELUVET PRO</p>
-          <h1 className="mt-2 text-display font-black tracking-tight">Ya puedes usar el carnet de {mascota.nombre}</h1>
+          <h1 className="mt-2 text-display font-black tracking-tight">
+            {mascota ? `Ya puedes usar el carnet de ${mascota.nombre}` : "Elige tu plan para empezar"}
+          </h1>
           <p className="mt-2 text-cuerpo text-suave-texto">
             Gratis: {PLANTILLA.limites.mascotasGratis} mascota, con carnet, calendario e historial completos. Pro: hasta{" "}
             {PLANTILLA.limites.mascotasPro} mascotas, con lo mismo para cada una.
@@ -123,6 +123,7 @@ export default function Paywall() {
           </section>
 
 
+          {mascota && (
           <section aria-labelledby="ya-tienes" className="mt-6 flex items-center gap-4 rounded-tarjeta border border-linea bg-papel p-4">
             <MarcoTelefono
               src="/images/capturas/carnet.png"
@@ -137,6 +138,7 @@ export default function Paywall() {
               <p className="text-cuerpo text-suave-texto">El carnet de {mascota.nombre} funciona hoy, con o sin plan. Captura real de la app.</p>
             </div>
           </section>
+          )}
 
           <section aria-label="Qué pasa al elegir" className="mt-6 flex flex-col gap-2 rounded-tarjeta border border-linea bg-papel p-4">
             <h2 className="text-cuerpo font-black">Qué pasa al elegir</h2>
