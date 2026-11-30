@@ -26,7 +26,7 @@ import {
 } from "@/lib/registros";
 import { nuevoId } from "@/lib/store/hooks";
 import { useVistaMascota } from "@/lib/store/vistas";
-import { useBaseDelPanel } from "@/lib/rutas";
+import { useBaseDelPanel, useSoloLectura } from "@/lib/rutas";
 
 type Valores = Record<string, string>;
 
@@ -101,6 +101,8 @@ interface Props extends OpcionesRegistro {
 
 export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, enHoja = false, alTerminar, editar = null }: Props) {
   const base = useBaseDelPanel();
+  // En la demostración el formulario se ve igual, pero no guarda nada.
+  const soloLectura = useSoloLectura();
   const { mascota, hoy, calendario, registros, despachar } = useVistaMascota();
   const [tipo, setTipo] = useState<TipoRegistro>(editar ? editar.tipo : esTipo(tipoParam) ? tipoParam : "peso");
   const [valores, setValores] = useState<Valores>(() => (editar ? valoresDe(editar) : {}));
@@ -124,7 +126,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (!mascota) return;
+    if (!mascota || soloLectura) return;
     if (editar) {
       const corregido = crearRegistro(armarDatos(tipo, { ...valores, fecha }, mascota.id), { id: editar.id, hoy, especie: mascota.especie });
       if (!corregido.ok) return setErrores(corregido.errores);
@@ -187,6 +189,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
 
   return (
     <div className={cn("flex flex-col", enHoja ? "gap-4" : "gap-6")}>
+      {soloLectura && <Aviso tono="info">Demostración: estos datos no se guardan. Para registrar a tu mascota, elige un plan.</Aviso>}
       <div className="flex flex-col gap-4">
         {!enHoja && !editar && (
           <div>
@@ -376,7 +379,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
         {Object.values(errores).some(Boolean) && (
           <Aviso tono="aviso">Revisa los campos marcados para poder guardar.</Aviso>
         )}
-        <Boton type="submit">{editar ? "Guardar cambios" : "Guardar registro"}</Boton>
+        <Boton type="submit" disabled={soloLectura}>{editar ? "Guardar cambios" : "Guardar registro"}</Boton>
       </form>
     </div>
   );

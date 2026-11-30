@@ -41,8 +41,8 @@ export function NavInferior() {
       {ITEMS.map(({ ruta: tramo, etiqueta, icono: Icono, activoEn }) => {
         const href = `${base}${tramo}`;
         const activo = coincide(actual, activoEn);
-        // En la demostración no hay hoja de registro ni perfil: «+» y «Perfil» llevan a los planes.
-        if (demo && (tramo === "/registrar" || tramo === "/perfil")) {
+        // En la demostración «Perfil» lleva a los planes; no hay perfil allí.
+        if (demo && tramo === "/perfil") {
           return (
             <Link
               key={href}
@@ -50,9 +50,9 @@ export function NavInferior() {
               className="flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-control text-etiqueta font-extrabold text-tinta/80 transition-transform duration-[120ms] active:scale-95"
             >
               <span className="grid h-8 w-12 place-items-center rounded-chip bg-naranja/20 text-tinta">
-                {tramo === "/registrar" ? <Plus aria-hidden className="size-5" /> : <Crown aria-hidden className="size-5" />}
+                <Crown aria-hidden className="size-5" />
               </span>
-              {tramo === "/registrar" ? etiqueta : "Planes"}
+              Planes
             </Link>
           );
         }
@@ -64,9 +64,11 @@ export function NavInferior() {
               type="button"
               aria-haspopup="dialog"
               onClick={() => abrir()}
-              className="flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-control text-etiqueta font-extrabold text-tinta transition-transform duration-[120ms] active:scale-95"
+              className={`flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-control text-etiqueta font-extrabold ${demo ? "text-tinta/80" : "text-tinta"} transition-transform duration-[120ms] active:scale-95`}
             >
-              <span className="grid h-8 w-12 place-items-center rounded-chip bg-naranja text-tinta shadow-boton">
+              <span
+                className={demo ? "grid h-8 w-12 place-items-center rounded-chip bg-naranja/20 text-tinta" : "grid h-8 w-12 place-items-center rounded-chip bg-naranja text-tinta shadow-boton"}
+              >
                 <Icono aria-hidden className="size-5" />
               </span>
               {etiqueta}
