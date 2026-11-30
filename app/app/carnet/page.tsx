@@ -10,6 +10,7 @@ import { IconoTipo } from "@/components/iconos";
 import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
+import { FormularioEdicion } from "@/components/formulario-edicion-mascota";
 import { Hoja } from "@/components/ui/hoja";
 import { Boton, BotonLink } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
@@ -20,6 +21,7 @@ import { describirDias, diasEntre, formatearFecha } from "@/lib/fechas";
 import {
   detalleRegistro,
   ETIQUETA_TIPO,
+  pesoActual,
   formatearKg,
   historialDePeso,
   ordenarRecientes,
@@ -54,6 +56,8 @@ export default function Carnet() {
   const [compartiendo, setCompartiendo] = useState(false);
   const [hojaMontada, setHojaMontada] = useState(false);
   const [editando, setEditando] = useState<Registro | null>(null);
+  // Demostración: abre el formulario de la mascota en solo lectura.
+  const [editandoDemo, setEditandoDemo] = useState(false);
   const abrirCompartir = () => {
     setHojaMontada(true);
     setCompartiendo(true);
@@ -77,6 +81,12 @@ export default function Carnet() {
       <Aparece className="flex flex-col gap-4">
         <SelectorMascota />
         <CarnetDigital mascota={mascota} datos={datosCarnet} alCompartir={abrirCompartir} />
+        {soloLectura && (
+          <Boton variante="secundario" onClick={() => setEditandoDemo(true)}>
+            <Pencil aria-hidden className="size-5" />
+            Editar datos de {mascota.nombre}
+          </Boton>
+        )}
         <div className="flex flex-col gap-3">
           <Boton onClick={abrirCompartir}>
             <Share2 aria-hidden className="size-5" />
@@ -224,6 +234,20 @@ export default function Carnet() {
           Descargar mis datos
         </Boton>
       </Aparece>
+
+      {soloLectura && (
+        <Hoja abierta={editandoDemo} titulo={`Editar a ${mascota.nombre}`} alCerrar={() => setEditandoDemo(false)}>
+          {editandoDemo && (
+            <FormularioEdicion
+              mascota={mascota}
+              hoy={hoy}
+              pesoAnterior={pesoActual(registros, mascota.id)?.kg}
+              alGuardar={() => undefined}
+              soloLectura
+            />
+          )}
+        </Hoja>
+      )}
 
       {hojaMontada && (
         <HojaCompartirCarnet abierta={compartiendo} alCerrar={() => setCompartiendo(false)} mascota={mascota} datos={datosCompartir} />

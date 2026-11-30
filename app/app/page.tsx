@@ -1,6 +1,9 @@
 "use client";
 
-import { Siren } from "lucide-react";
+import { Pencil, Siren } from "lucide-react";
+import { useState } from "react";
+import { FormularioEdicion } from "@/components/formulario-edicion-mascota";
+import { Hoja } from "@/components/ui/hoja";
 import { useSoloLectura } from "@/lib/rutas";
 import Link from "next/link";
 import { ActividadHoy } from "@/components/actividad-hoy";
@@ -20,7 +23,7 @@ import { useHechoHoy } from "@/components/use-hecho-hoy";
 import { estadoDeCategoria, estadoDelMes, ETIQUETA_ESTADO_CATEGORIA, type EstadoCategoria } from "@/lib/calendario-vivo";
 import { diasEntre, describirDias, formatearFecha } from "@/lib/fechas";
 import { PLANTILLA } from "@/lib/plantilla";
-import { ETIQUETA_TIPO } from "@/lib/registros";
+import { ETIQUETA_TIPO, pesoActual } from "@/lib/registros";
 import { useVistaMascota } from "@/lib/store/vistas";
 import { useBaseDelPanel } from "@/lib/rutas";
 
@@ -42,6 +45,8 @@ export default function Inicio() {
   const base = useBaseDelPanel();
   const soloLectura = useSoloLectura();
   const { mascota, hoy, registros, calendario, destacado } = useVistaMascota();
+  // Demostración: abre el formulario de la mascota en solo lectura (el mismo que en Mis mascotas).
+  const [editandoDemo, setEditandoDemo] = useState(false);
   const { abrir } = useRegistroRapido();
   const hechoHoy = useHechoHoy();
   if (!mascota || !calendario) return <SinMascota />;
@@ -64,7 +69,12 @@ export default function Inicio() {
           <span aria-hidden className="pointer-events-none absolute -bottom-12 -left-8 size-32 rounded-full bg-naranja/25" />
           <div className="relative">
             <TarjetaCarnet mascota={mascota} hoy={hoy} />
-            {!soloLectura && (
+            {soloLectura ? (
+              <Boton variante="secundario" className="mt-3 w-full bg-papel" onClick={() => setEditandoDemo(true)}>
+                <Pencil aria-hidden className="size-5" />
+                Editar datos de {mascota.nombre}
+              </Boton>
+            ) : (
               <BotonLink
                 href={`${base}/mascotas?editar=${encodeURIComponent(mascota.id)}`}
                 variante="secundario"
@@ -172,6 +182,19 @@ export default function Inicio() {
       <Aparece>
         <p className="text-center text-cuerpo text-suave-texto">{PLANTILLA.textos.avisoNoVeterinario}</p>
       </Aparece>
+      {soloLectura && (
+        <Hoja abierta={editandoDemo} titulo={`Editar a ${mascota.nombre}`} alCerrar={() => setEditandoDemo(false)}>
+          {editandoDemo && (
+            <FormularioEdicion
+              mascota={mascota}
+              hoy={hoy}
+              pesoAnterior={pesoActual(registros, mascota.id)?.kg}
+              alGuardar={() => undefined}
+              soloLectura
+            />
+          )}
+        </Hoja>
+      )}
     </Escalonado>
   );
 }
