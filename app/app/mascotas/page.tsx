@@ -15,13 +15,26 @@ import { MascotaAvatar } from "@/components/ui/mascota-avatar";
 import { cn } from "@/lib/cn";
 import { dijeDe, objetivoDe, describirEdad, ETIQUETA_PRIORIDAD, mascotaSchema, PRIORIDADES, razaOMestizo, type Mascota, type Prioridad } from "@/lib/mascota";
 import { PAISES, type CodigoPais } from "@/lib/paises";
-import { ETIQUETA_ESPECIE, personajesDe, type IdPersonaje } from "@/lib/personajes";
+import { crearRegistro, parsearKg, pesoActual } from "@/lib/registros";
+import { ETIQUETA_ESPECIE, personajesDe, type Especie, type IdPersonaje } from "@/lib/personajes";
 import { limiteDeMascotas } from "@/lib/plantilla";
 import { planVigente, puedeAgregarMascota } from "@/lib/store/selectores";
-import { useHuellas } from "@/lib/store/hooks";
+import { nuevoId, useHuellas } from "@/lib/store/hooks";
 import { useBaseDelPanel } from "@/lib/rutas";
 
-function FormularioEdicion({ mascota, hoy, alGuardar }: { mascota: Mascota; hoy: string; alGuardar: (cambios: Mascota) => void }) {
+function FormularioEdicion({
+  mascota,
+  hoy,
+  pesoAnterior,
+  alGuardar,
+}: {
+  mascota: Mascota;
+  hoy: string;
+  pesoAnterior: number | undefined;
+  alGuardar: (cambios: Mascota, pesoNuevo: number | undefined) => void;
+}) {
+  // Peso actual en kg. Si cambia, se guarda como una medición nueva: las anteriores no se tocan.
+  const [peso, setPeso] = useState(pesoAnterior === undefined ? "" : String(pesoAnterior).replace(".", ","));
   const [nombre, setNombre] = useState(mascota.nombre);
   const [raza, setRaza] = useState(mascota.raza);
   // Sin dije propio (datos anteriores) se muestra el que ya se ve en el carnet, para no cambiarlo sin querer.
@@ -31,6 +44,7 @@ function FormularioEdicion({ mascota, hoy, alGuardar }: { mascota: Mascota; hoy:
   const [nacimiento, setNacimiento] = useState(mascota.nacimiento);
   const [aproximada, setAproximada] = useState(mascota.nacimientoAproximado);
   const [prioridad, setPrioridad] = useState<Prioridad>(mascota.prioridad);
+  const [especie, setEspecie] = useState<Especie>(mascota.especie);
   const [personaje, setPersonaje] = useState<IdPersonaje>(mascota.personaje);
   const [foto, setFoto] = useState<string | undefined>(mascota.foto);
   const [errorFoto, setErrorFoto] = useState("");
@@ -49,6 +63,7 @@ function FormularioEdicion({ mascota, hoy, alGuardar }: { mascota: Mascota; hoy:
       nacimiento,
       nacimientoAproximado: aproximada,
       prioridad,
+      especie,
       personaje,
       foto,
     };
@@ -59,13 +74,32 @@ function FormularioEdicion({ mascota, hoy, alGuardar }: { mascota: Mascota; hoy:
       return setErrores(errs);
     }
     if (r.data.nacimiento > hoy) return setErrores({ nacimiento: "La fecha de nacimiento no puede ser futura." });
-    alGuardar(r.data);
+    const kg = parsearKg(peso);
+    if (Number.isNaN(kg)) return setErrores({ peso: "Escribe el peso en kilogramos, por ejemplo 4,5." });
+    if (kg !== undefined) {
+      const verificado = crearRegistro({ mascotaId: mascota.id, tipo: "peso", fecha: hoy, kg }, { id: "verificar", hoy });
+      if (!verificado.ok) return setErrores({ peso: verificado.errores.kg ?? "Revisa el peso." });
+    }
+    alGuardar(r.data, kg !== undefined && kg !== pesoAnterior ? kg : undefined);
   }
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
+      <Selector
+        etiqueta="Especie"
+        value={especie}
+        onChange={(e) => {
+          // Al cambiar de especie, el personaje pasa al primero de la nueva especie.
+          const nueva = e.target.value as Especie;
+          setEspecie(nueva);
+          setPersonaje(personajesDe(nueva)[0].id);
+        }}
+      >
+        <option value="perro">Perro</option>
+        <option value="gato">Gato</option>
+      </Selector>
       <div role="group" aria-label="Personaje" className="flex gap-2">
-        {personajesDe(mascota.especie).map((p) => (
+        {personajesDe(especie).map((p) => (
           <button
             key={p.id}
             type="button"
@@ -81,6 +115,11 @@ function FormularioEdicion({ mascota, hoy, alGuardar }: { mascota: Mascota; hoy:
           </button>
         ))}
       </div>
+      {foto && (
+        <p className="-mt-2 text-etiqueta font-bold text-suave-texto">
+          Tiene foto: el carnet muestra su foto y no el personaje. Quita la foto para ver el personaje de arriba.
+        </p>
+      )}
       <div className="flex items-center gap-3">
         <span className={cn("grid size-16 shrink-0 place-items-center overflow-hidden bg-hundido", foto ? "rounded-2xl" : "rounded-full")}>
           <MascotaAvatar personaje={personaje} foto={foto} tamano={foto ? 64 : 56} />
@@ -145,6 +184,17 @@ function FormularioEdicion({ mascota, hoy, alGuardar }: { mascota: Mascota; hoy:
           </option>
         ))}
       </Selector>
+      <Campo
+        etiqueta="Peso actual (kg, opcional)"
+        value={peso}
+        inputMode="decimal"
+        maxLength={8}
+        autoComplete="off"
+        placeholder="Ejemplo: 4,5"
+        error={errores.peso}
+        ayuda="Si lo cambias, se guarda como una medición nueva con la fecha de hoy. Las anteriores se conservan."
+        onChange={(e) => setPeso(e.target.value)}
+      />
       <Campo
         etiqueta="Fecha de nacimiento"
         type="date"
@@ -271,12 +321,14 @@ export default function Mascotas() {
           <FormularioEdicion
             mascota={editando}
             hoy={hoy}
-            alGuardar={(m) => {
+            pesoAnterior={pesoActual(estado.registros, editando.id)?.kg}
+            alGuardar={(m, pesoNuevo) => {
               despachar({
                 tipo: "mascota/editar",
                 id: m.id,
                 cambios: {
                   nombre: m.nombre,
+                  especie: m.especie,
                   raza: m.raza,
                   dije: m.dije,
                   objetivoMinutos: m.objetivoMinutos,
@@ -288,6 +340,10 @@ export default function Mascotas() {
                   foto: m.foto,
                 },
               });
+              if (pesoNuevo !== undefined) {
+                const medicion = crearRegistro({ mascotaId: m.id, tipo: "peso", fecha: hoy, kg: pesoNuevo }, { id: nuevoId("r"), hoy });
+                if (medicion.ok) despachar({ tipo: "registro/agregar", registro: medicion.registro });
+              }
               setEditando(null);
             }}
           />

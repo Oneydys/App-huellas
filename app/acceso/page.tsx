@@ -57,7 +57,7 @@ export default function Acceso() {
       return;
     }
     despachar({ tipo: "acceso/iniciar" });
-    router.push("/demo");
+    router.push("/app");
   }
 
   async function entrarConContrasena(e: React.FormEvent) {
