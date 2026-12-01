@@ -3,7 +3,6 @@
 import { Footprints } from "lucide-react";
 import { useSoloLectura } from "@/lib/rutas";
 import { ICONOS_ACTIVIDAD } from "@/components/iconos";
-import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { useRegistroRapido } from "@/components/registro-rapido";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
@@ -53,7 +52,6 @@ export default function ActividadDiaria() {
           <p className="text-etiqueta font-black tracking-wider text-suave-texto">ACTIVIDAD</p>
           <h1 className="text-display font-black tracking-tight">Actividad diaria</h1>
         </div>
-        <SelectorMascota />
       </Aparece>
 
       {sinActividad ? (

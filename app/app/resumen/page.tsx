@@ -3,7 +3,6 @@
 import { Copy, Download, Printer } from "lucide-react";
 import { useState } from "react";
 import { GraficoPeso } from "@/components/grafico-peso";
-import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aviso } from "@/components/ui/aviso";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
@@ -38,7 +37,6 @@ export default function Resumen() {
   return (
     <Escalonado className="flex flex-col gap-6">
       <Aparece className="no-imprimir flex flex-col gap-4">
-        <SelectorMascota />
         <div>
           <p className="text-etiqueta font-black tracking-wider text-suave-texto">RESUMEN PARA EL VETERINARIO</p>
           <h1 className="text-display font-black tracking-tight">Listo para la consulta</h1>

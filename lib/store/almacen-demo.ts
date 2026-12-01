@@ -39,3 +39,10 @@ export function crearAlmacenDemo(hoy: FechaISO) {
 }
 
 export type AlmacenDemo = ReturnType<typeof crearAlmacenDemo>;
+
+/** Un único almacén de demostración por sesión de página: se conserva al cambiar de pantalla y se pierde al recargar. */
+let compartido: AlmacenDemo | null = null;
+export function almacenDemoCompartido(hoy: FechaISO): AlmacenDemo {
+  if (!compartido) compartido = crearAlmacenDemo(hoy);
+  return compartido;
+}

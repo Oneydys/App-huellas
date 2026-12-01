@@ -7,7 +7,6 @@ import { CarnetDigital } from "@/components/carnet-digital";
 import { useAvisos } from "@/components/toast";
 import { GraficoPeso } from "@/components/grafico-peso";
 import { IconoTipo } from "@/components/iconos";
-import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
 import { aplicarEdicionMascota, FormularioEdicion } from "@/components/formulario-edicion-mascota";
@@ -79,7 +78,6 @@ export default function Carnet() {
   return (
     <Escalonado className="flex flex-col gap-6">
       <Aparece className="flex flex-col gap-4">
-        <SelectorMascota />
         <CarnetDigital mascota={mascota} datos={datosCarnet} alCompartir={abrirCompartir} />
         {soloLectura && (
           <Boton variante="secundario" onClick={() => setEditandoDemo(true)}>

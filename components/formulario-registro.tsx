@@ -4,7 +4,6 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 import { GraficoPeso } from "@/components/grafico-peso";
 import { ICONOS_ACTIVIDAD, IconoTipo } from "@/components/iconos";
-import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton, BotonLink } from "@/components/ui/boton";
@@ -211,7 +210,6 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
             <h1 className="text-display font-black tracking-tight">Para {mascota.nombre}</h1>
           </div>
         )}
-        {!editar && <SelectorMascota />}
       </div>
 
       {!editar && (

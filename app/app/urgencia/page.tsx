@@ -2,7 +2,6 @@
 
 import { Siren } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { SelectorMascota } from "@/components/selector-mascota";
 import { Aviso } from "@/components/ui/aviso";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
 import { Boton } from "@/components/ui/boton";
@@ -49,7 +48,6 @@ export default function Urgencia() {
             ¿Algo te preocupa{mascota ? ` de ${mascota.nombre}` : ""}?
           </h1>
         </div>
-        <SelectorMascota />
         <Aviso tono="aviso">
           {PLANTILLA.textos.avisoUrgencia} Esta lista no diagnostica ni reemplaza a un veterinario.
         </Aviso>

@@ -4,7 +4,6 @@ import { Printer } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 import { CodigoQr } from "@/components/codigo-qr";
-import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { useAvisos } from "@/components/toast";
 import { Aviso } from "@/components/ui/aviso";
@@ -82,7 +81,6 @@ export default function Perdida() {
   return (
     <Escalonado className="flex flex-col gap-6">
       <Aparece className="no-imprimir flex flex-col gap-4">
-        <SelectorMascota />
         <div>
           <p className="text-etiqueta font-black tracking-wider text-suave-texto">CARNET</p>
           <h1 className="text-display font-black tracking-tight">Tarjeta de mascota perdida</h1>

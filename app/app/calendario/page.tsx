@@ -6,7 +6,6 @@ import { useState } from "react";
 import { ChipsCuidado } from "@/components/cuidado";
 import { IconoTipo } from "@/components/iconos";
 import { useRegistroRapido } from "@/components/registro-rapido";
-import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aviso } from "@/components/ui/aviso";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
@@ -218,7 +217,6 @@ export default function Calendario() {
             <h1 className="text-display font-black tracking-tight">Cuidados de {mascota.nombre}</h1>
           </div>
         </div>
-        <SelectorMascota />
         <Aviso tono="aviso">
           {PLANTILLA.textos.avisoOrientativo}{" "}
           {cal
