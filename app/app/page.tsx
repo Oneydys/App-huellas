@@ -88,7 +88,7 @@ export default function Inicio() {
       </Aparece>
 
       <Aparece>
-        <ActividadHoy mascota={mascota} registros={registros} hoy={hoy} />
+        <ActividadHoy mascota={mascota} registros={registros} hoy={hoy} alRegistrar={() => abrir({ tipo: "actividad" })} />
       </Aparece>
 
       <Aparece className="flex flex-col gap-3">

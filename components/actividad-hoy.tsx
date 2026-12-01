@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, Footprints } from "lucide-react";
+import { Boton } from "@/components/ui/boton";
 import Link from "next/link";
 import { actividadDelDia, progresoObjetivo } from "@/lib/actividad";
 import type { FechaISO } from "@/lib/fechas";
@@ -13,7 +14,18 @@ import { useBaseDelPanel } from "@/lib/rutas";
  * Tarjeta «Actividad de hoy» de Inicio. Toda la tarjeta lleva a la sección Actividad diaria.
  * Sin registros de hoy no muestra cifras: invita a registrar la primera actividad.
  */
-export function ActividadHoy({ mascota, registros, hoy }: { mascota: Mascota; registros: readonly Registro[]; hoy: FechaISO }) {
+export function ActividadHoy({
+  mascota,
+  registros,
+  hoy,
+  alRegistrar,
+}: {
+  mascota: Mascota;
+  registros: readonly Registro[];
+  hoy: FechaISO;
+  /** Abre el registro de una actividad de esta mascota. */
+  alRegistrar?: () => void;
+}) {
   const base = useBaseDelPanel();
   const resumen = actividadDelDia(registros, mascota.id, hoy);
   const objetivo = objetivoDe(mascota);
@@ -21,6 +33,7 @@ export function ActividadHoy({ mascota, registros, hoy }: { mascota: Mascota; re
   const vacio = resumen.cantidad === 0;
 
   return (
+    <>
     <Link
       href={`${base}/actividad`}
       aria-label={`Actividad de hoy de ${mascota.nombre}. Abrir actividad diaria`}
@@ -81,5 +94,12 @@ export function ActividadHoy({ mascota, registros, hoy }: { mascota: Mascota; re
         </div>
       )}
     </Link>
+    {alRegistrar && (
+      <Boton variante="secundario" className="mt-3 w-full bg-papel" onClick={alRegistrar}>
+        <Footprints aria-hidden className="size-5" />
+        Registrar actividad de {mascota.nombre}
+      </Boton>
+    )}
+    </>
   );
 }
