@@ -7,6 +7,7 @@ import { SinMascota } from "@/components/sin-mascota";
 import { Aviso } from "@/components/ui/aviso";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
 import { Boton } from "@/components/ui/boton";
+import { MascotaAvatar } from "@/components/ui/mascota-avatar";
 import { Chip } from "@/components/ui/chip";
 import { descargarArchivo } from "@/lib/descargar";
 import { formatearFecha } from "@/lib/fechas";
@@ -48,13 +49,17 @@ export default function Resumen() {
 
       <Aparece>
         <article aria-label={resumen.titulo} className="documento rounded-tarjeta border border-linea bg-papel p-4">
-          <header className="flex items-start justify-between gap-3 border-b-2 border-tinta pb-3">
-            <div>
-              <p className="text-etiqueta font-black tracking-wider text-suave-texto">
-                {PLANTILLA.nombreApp.toUpperCase()} · RESUMEN PARA EL VETERINARIO
-              </p>
-              <h2 className="break-words text-titulo font-black">{mascota.nombre}</h2>
+          {/* Portada: la mascota activa con su foto o personaje, igual que en el carnet. */}
+          <div className="flex items-center gap-4 rounded-tarjeta bg-gradient-to-br from-naranja-claro to-naranja-hondo p-4">
+            <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-naranja bg-turquesa/20">
+              <MascotaAvatar personaje={mascota.personaje} foto={mascota.foto} tamano={mascota.foto ? 72 : 64} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-etiqueta font-black tracking-wider text-tinta">{PLANTILLA.nombreApp.toUpperCase()} · RESUMEN PARA EL VETERINARIO</p>
+              <h2 className="break-words text-display font-black tracking-tight text-tinta">{mascota.nombre}</h2>
             </div>
+          </div>
+          <header className="mt-3 flex items-start justify-end gap-3 border-b-2 border-tinta pb-3">
             <p className="shrink-0 text-right text-cuerpo text-suave-texto">{formatearFecha(hoy)}</p>
           </header>
           {resumen.esDemo && <Chip className="mt-2">DATOS DE DEMOSTRACIÓN</Chip>}
