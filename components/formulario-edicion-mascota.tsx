@@ -8,7 +8,7 @@ import { Boton } from "@/components/ui/boton";
 import { Campo, Selector } from "@/components/ui/campo";
 import { MascotaAvatar } from "@/components/ui/mascota-avatar";
 import { cn } from "@/lib/cn";
-import { dijeDe, mascotaSchema, type Mascota } from "@/lib/mascota";
+import { dijeDe, objetivoDe, mascotaSchema, PRIORIDADES, ETIQUETA_PRIORIDAD, type Mascota, type Prioridad } from "@/lib/mascota";
 import { PAISES, type CodigoPais } from "@/lib/paises";
 import { crearRegistro, parsearKg } from "@/lib/registros";
 import { personajesDe, type Especie, type IdPersonaje } from "@/lib/personajes";
@@ -35,10 +35,12 @@ export function FormularioEdicion({
   const [raza, setRaza] = useState(mascota.raza);
   // Sin dije propio (datos anteriores) se muestra el que ya se ve en el carnet, para no cambiarlo sin querer.
   const [dije, setDije] = useState(dijeDe(mascota));
+  const [objetivo, setObjetivo] = useState(String(objetivoDe(mascota)));
   const [pais, setPais] = useState<CodigoPais>(mascota.pais);
   const [nacimiento, setNacimiento] = useState(mascota.nacimiento);
   const [aproximada, setAproximada] = useState(mascota.nacimientoAproximado);
   const [especie, setEspecie] = useState<Especie>(mascota.especie);
+  const [prioridad, setPrioridad] = useState<Prioridad>(mascota.prioridad);
   const [personaje, setPersonaje] = useState<IdPersonaje>(mascota.personaje);
   const [foto, setFoto] = useState<string | undefined>(mascota.foto);
   const [errorFoto, setErrorFoto] = useState("");
@@ -52,9 +54,11 @@ export function FormularioEdicion({
       nombre,
       raza,
       dije,
+      objetivoMinutos: objetivo.trim() ? Number(objetivo) : undefined,
       pais,
       nacimiento,
       nacimientoAproximado: aproximada,
+      prioridad,
       especie,
       personaje,
       foto,
@@ -189,6 +193,26 @@ export function FormularioEdicion({
         <input type="checkbox" checked={aproximada} onChange={(e) => setAproximada(e.target.checked)} className="size-5 accent-tinta" />
         Es una fecha aproximada
       </label>
+      {!demo && (
+        <>
+          <Campo
+            etiqueta="Objetivo diario de actividad (minutos, opcional)"
+            value={objetivo}
+            inputMode="numeric"
+            maxLength={3}
+            error={errores.objetivoMinutos}
+            ayuda="Es una referencia configurable que tú eliges, no una recomendación veterinaria ni una obligación. Si lo dejas vacío, usamos 30 minutos."
+            onChange={(e) => setObjetivo(e.target.value)}
+          />
+          <Selector etiqueta="Cuidado prioritario" value={prioridad} onChange={(e) => setPrioridad(e.target.value as Prioridad)}>
+            {PRIORIDADES.map((p) => (
+              <option key={p} value={p}>
+                {ETIQUETA_PRIORIDAD[p]}
+              </option>
+            ))}
+          </Selector>
+        </>
+      )}
       <Boton type="submit">Guardar cambios</Boton>
       </fieldset>
     </form>
@@ -213,6 +237,8 @@ export function aplicarEdicionMascota(
           pais: m.pais,
       nacimiento: m.nacimiento,
       nacimientoAproximado: m.nacimientoAproximado,
+      objetivoMinutos: m.objetivoMinutos,
+      prioridad: m.prioridad,
       personaje: m.personaje,
       foto: m.foto,
     },

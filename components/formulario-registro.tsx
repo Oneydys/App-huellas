@@ -126,7 +126,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (!mascota || soloLectura) return;
+    if (!mascota) return;
     if (editar) {
       const corregido = crearRegistro(armarDatos(tipo, { ...valores, fecha }, mascota.id), { id: editar.id, hoy, especie: mascota.especie });
       if (!corregido.ok) return setErrores(corregido.errores);
@@ -187,9 +187,23 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
     );
   }
 
+  // Fecha del registro: en las vacunas va justo después del nombre; en el resto, al final.
+  const campoFecha = (
+    <Campo
+      etiqueta={tipo === "medicamento" ? "Fecha de inicio" : "Fecha"}
+      type="date"
+      value={fecha}
+      max={hoy}
+      error={errores.fecha}
+      onChange={poner("fecha")}
+    />
+  );
+
   return (
     <div className={cn("flex flex-col", enHoja ? "gap-4" : "gap-6")}>
-      {soloLectura && <Aviso tono="info">Demostración: estos datos no se guardan. Para registrar a tu mascota, elige un plan.</Aviso>}
+      {soloLectura && (
+        <Aviso tono="info">Demostración: los registros son temporales. Se pierden al recargar la página y no modifican tus mascotas reales.</Aviso>
+      )}
       <div className="flex flex-col gap-4">
         {!enHoja && !editar && (
           <div>
@@ -228,6 +242,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
         {tipo === "vacuna" && (
           <>
             <Campo data-autofocus etiqueta="¿Qué vacuna fue?" value={v("nombre")} maxLength={60} placeholder="Ejemplo: vacuna múltiple" error={errores.nombre} onChange={poner("nombre")} />
+            {campoFecha}
             <Campo
               etiqueta="Próxima dosis (opcional)"
               type="date"
@@ -365,21 +380,14 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
           </>
         )}
 
-        <Campo
-          etiqueta={tipo === "medicamento" ? "Fecha de inicio" : "Fecha"}
-          type="date"
-          value={fecha}
-          max={hoy}
-          error={errores.fecha}
-          onChange={poner("fecha")}
-        />
+        {tipo !== "vacuna" && campoFecha}
         {tipo !== "observacion" && (
           <AreaTexto etiqueta="Nota (opcional)" value={v("nota")} maxLength={280} error={errores.nota} onChange={poner("nota")} />
         )}
         {Object.values(errores).some(Boolean) && (
           <Aviso tono="aviso">Revisa los campos marcados para poder guardar.</Aviso>
         )}
-        <Boton type="submit" disabled={soloLectura}>{editar ? "Guardar cambios" : "Guardar registro"}</Boton>
+        <Boton type="submit">{editar ? "Guardar cambios" : "Guardar registro"}</Boton>
       </form>
     </div>
   );
