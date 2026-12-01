@@ -2,7 +2,7 @@
 
 import { Pencil, Siren } from "lucide-react";
 import { useState } from "react";
-import { FormularioEdicion } from "@/components/formulario-edicion-mascota";
+import { aplicarEdicionMascota, FormularioEdicion } from "@/components/formulario-edicion-mascota";
 import { Hoja } from "@/components/ui/hoja";
 import { useSoloLectura } from "@/lib/rutas";
 import Link from "next/link";
@@ -44,7 +44,7 @@ const CORTO: Record<EstadoCategoria, string> = {
 export default function Inicio() {
   const base = useBaseDelPanel();
   const soloLectura = useSoloLectura();
-  const { mascota, hoy, registros, calendario, destacado } = useVistaMascota();
+  const { mascota, hoy, registros, calendario, destacado, despachar } = useVistaMascota();
   // Demostración: abre el formulario de la mascota en solo lectura (el mismo que en Mis mascotas).
   const [editandoDemo, setEditandoDemo] = useState(false);
   const { abrir } = useRegistroRapido();
@@ -189,8 +189,11 @@ export default function Inicio() {
               mascota={mascota}
               hoy={hoy}
               pesoAnterior={pesoActual(registros, mascota.id)?.kg}
-              alGuardar={() => undefined}
-              soloLectura
+              alGuardar={(m, pesoNuevo) => {
+                aplicarEdicionMascota(despachar, hoy, m, pesoNuevo);
+                setEditandoDemo(false);
+              }}
+              demo
             />
           )}
         </Hoja>

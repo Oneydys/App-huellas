@@ -1,30 +1,33 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { Camera } from "lucide-react";
 import { reducirFoto } from "@/lib/foto";
 import { Aviso } from "@/components/ui/aviso";
 import { Boton } from "@/components/ui/boton";
 import { Campo, Selector } from "@/components/ui/campo";
 import { MascotaAvatar } from "@/components/ui/mascota-avatar";
 import { cn } from "@/lib/cn";
-import { dijeDe, objetivoDe, mascotaSchema, PRIORIDADES, ETIQUETA_PRIORIDAD, type Mascota, type Prioridad } from "@/lib/mascota";
+import { dijeDe, mascotaSchema, type Mascota } from "@/lib/mascota";
 import { PAISES, type CodigoPais } from "@/lib/paises";
 import { crearRegistro, parsearKg } from "@/lib/registros";
 import { personajesDe, type Especie, type IdPersonaje } from "@/lib/personajes";
+import type { Accion } from "@/lib/store/reductor";
+import { nuevoId } from "@/lib/store/hooks";
 
 export function FormularioEdicion({
   mascota,
   hoy,
   pesoAnterior,
   alGuardar,
-  soloLectura = false,
+  demo = false,
 }: {
   mascota: Mascota;
   hoy: string;
   pesoAnterior: number | undefined;
   alGuardar: (cambios: Mascota, pesoNuevo: number | undefined) => void;
-  /** Demostración: el formulario se ve completo, pero no guarda nada. */
-  soloLectura?: boolean;
+  /** Demostración: los cambios son temporales y solo muestran el personaje de la mascota. */
+  demo?: boolean;
 }) {
   // Peso actual en kg. Si cambia, se guarda como una medición nueva: las anteriores no se tocan.
   const [peso, setPeso] = useState(pesoAnterior === undefined ? "" : String(pesoAnterior).replace(".", ","));
@@ -32,11 +35,9 @@ export function FormularioEdicion({
   const [raza, setRaza] = useState(mascota.raza);
   // Sin dije propio (datos anteriores) se muestra el que ya se ve en el carnet, para no cambiarlo sin querer.
   const [dije, setDije] = useState(dijeDe(mascota));
-  const [objetivo, setObjetivo] = useState(String(objetivoDe(mascota)));
   const [pais, setPais] = useState<CodigoPais>(mascota.pais);
   const [nacimiento, setNacimiento] = useState(mascota.nacimiento);
   const [aproximada, setAproximada] = useState(mascota.nacimientoAproximado);
-  const [prioridad, setPrioridad] = useState<Prioridad>(mascota.prioridad);
   const [especie, setEspecie] = useState<Especie>(mascota.especie);
   const [personaje, setPersonaje] = useState<IdPersonaje>(mascota.personaje);
   const [foto, setFoto] = useState<string | undefined>(mascota.foto);
@@ -46,17 +47,14 @@ export function FormularioEdicion({
 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
-    if (soloLectura) return;
     const candidata = {
       ...mascota,
       nombre,
       raza,
       dije,
-      objetivoMinutos: objetivo.trim() ? Number(objetivo) : undefined,
       pais,
       nacimiento,
       nacimientoAproximado: aproximada,
-      prioridad,
       especie,
       personaje,
       foto,
@@ -79,48 +77,27 @@ export function FormularioEdicion({
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-4">
-      <fieldset disabled={soloLectura} className="flex min-w-0 flex-col gap-4 border-0 p-0">
-      {soloLectura && <Aviso tono="info">Demostración: estos datos no se guardan. Para tener el carnet de tu mascota, elige un plan.</Aviso>}
-      <Selector
-        etiqueta="Especie"
-        value={especie}
-        onChange={(e) => {
-          // Al cambiar de especie, el personaje pasa al primero de la nueva especie.
-          const nueva = e.target.value as Especie;
-          setEspecie(nueva);
-          setPersonaje(personajesDe(nueva)[0].id);
-        }}
-      >
-        <option value="perro">Perro</option>
-        <option value="gato">Gato</option>
-      </Selector>
-      <div role="group" aria-label="Personaje" className="flex gap-2">
-        {personajesDe(especie).map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            aria-pressed={personaje === p.id}
-            aria-label={`${p.nombre}, dije ${p.dije}`}
-            onClick={() => setPersonaje(p.id)}
-            className={cn(
-              "grid size-20 place-items-center rounded-tarjeta border-2 bg-hundido",
-              personaje === p.id ? "border-naranja" : "border-transparent",
-            )}
-          >
-            <MascotaAvatar personaje={p.id} tamano={64} />
-          </button>
-        ))}
-      </div>
-      {foto && (
-        <p className="-mt-2 text-etiqueta font-bold text-suave-texto">
-          Tiene foto: el carnet muestra su foto y no el personaje. Quita la foto para ver el personaje de arriba.
-        </p>
+      <fieldset className="flex min-w-0 flex-col gap-4 border-0 p-0">
+      {demo && (
+        <Aviso tono="info">
+          Demostración: los cambios son temporales. Se pierden al recargar la página y no modifican tus mascotas reales.
+        </Aviso>
       )}
-      <div className="flex items-center gap-3">
-        <span className={cn("grid size-16 shrink-0 place-items-center overflow-hidden bg-hundido", foto ? "rounded-2xl" : "rounded-full")}>
-          <MascotaAvatar personaje={personaje} foto={foto} tamano={foto ? 64 : 56} />
-        </span>
-        <div className="flex flex-wrap gap-2">
+      <section className="flex flex-col items-center gap-3">
+        <div className="relative">
+          <span className={cn("grid size-28 place-items-center overflow-hidden border-4 border-naranja bg-turquesa/20", foto ? "rounded-2xl" : "rounded-full")}>
+            <MascotaAvatar personaje={personaje} foto={foto} tamano={foto ? 112 : 104} />
+          </span>
+          <button
+            type="button"
+            onClick={() => entradaFoto.current?.click()}
+            aria-label={foto ? "Cambiar la foto" : "Agregar una foto"}
+            className="absolute -bottom-1 -right-1 grid size-11 place-items-center rounded-full bg-tinta text-papel shadow-calida"
+          >
+            <Camera aria-hidden className="size-5" />
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
           <Boton variante="secundario" className="min-h-11 px-4 text-cuerpo" onClick={() => entradaFoto.current?.click()}>
             {foto ? "Cambiar foto" : "Agregar foto"}
           </Boton>
@@ -130,6 +107,11 @@ export function FormularioEdicion({
             </Boton>
           )}
         </div>
+        {foto && (
+          <p className="text-center text-etiqueta font-bold text-suave-texto">
+            Tiene foto: el carnet muestra su foto y no el personaje.
+          </p>
+        )}
         <input
           ref={entradaFoto}
           type="file"
@@ -148,7 +130,20 @@ export function FormularioEdicion({
             } else setErrorFoto(r.error);
           }}
         />
-      </div>
+      </section>
+      <Selector
+        etiqueta="Especie"
+        value={especie}
+        onChange={(e) => {
+          // Al cambiar de especie, el personaje pasa al primero de la nueva especie.
+          const nueva = e.target.value as Especie;
+          setEspecie(nueva);
+          setPersonaje(personajesDe(nueva)[0].id);
+        }}
+      >
+        <option value="perro">Perro</option>
+        <option value="gato">Gato</option>
+      </Selector>
       {(errorFoto || errores.foto) && (
         <p role="alert" className="text-cuerpo font-bold text-error">
           {errorFoto || errores.foto}
@@ -163,15 +158,6 @@ export function FormularioEdicion({
         error={errores.dije}
         ayuda="Si no lleva dije, déjalo vacío y el carnet no lo mostrará."
         onChange={(e) => setDije(e.target.value)}
-      />
-      <Campo
-        etiqueta="Objetivo diario de actividad (minutos, opcional)"
-        value={objetivo}
-        inputMode="numeric"
-        maxLength={3}
-        error={errores.objetivoMinutos}
-        ayuda="Es una referencia configurable que tú eliges, no una recomendación veterinaria ni una obligación. Si lo dejas vacío, usamos 30 minutos."
-        onChange={(e) => setObjetivo(e.target.value)}
       />
       <Selector etiqueta="País" value={pais} onChange={(e) => setPais(e.target.value as CodigoPais)}>
         {PAISES.map((p) => (
@@ -203,15 +189,36 @@ export function FormularioEdicion({
         <input type="checkbox" checked={aproximada} onChange={(e) => setAproximada(e.target.checked)} className="size-5 accent-tinta" />
         Es una fecha aproximada
       </label>
-      <Selector etiqueta="Cuidado prioritario" value={prioridad} onChange={(e) => setPrioridad(e.target.value as Prioridad)}>
-        {PRIORIDADES.map((p) => (
-          <option key={p} value={p}>
-            {ETIQUETA_PRIORIDAD[p]}
-          </option>
-        ))}
-      </Selector>
       <Boton type="submit">Guardar cambios</Boton>
       </fieldset>
     </form>
   );
+}
+
+/** Guarda los datos de la mascota (y, si cambió, una medición nueva de peso). La usan Mis mascotas y la demostración. */
+export function aplicarEdicionMascota(
+  despachar: (accion: Accion) => void,
+  hoy: string,
+  m: Mascota,
+  pesoNuevo: number | undefined,
+) {
+  despachar({
+    tipo: "mascota/editar",
+    id: m.id,
+    cambios: {
+      nombre: m.nombre,
+      especie: m.especie,
+      raza: m.raza,
+      dije: m.dije,
+          pais: m.pais,
+      nacimiento: m.nacimiento,
+      nacimientoAproximado: m.nacimientoAproximado,
+      personaje: m.personaje,
+      foto: m.foto,
+    },
+  });
+  if (pesoNuevo !== undefined) {
+    const medicion = crearRegistro({ mascotaId: m.id, tipo: "peso", fecha: hoy, kg: pesoNuevo }, { id: nuevoId("r"), hoy });
+    if (medicion.ok) despachar({ tipo: "registro/agregar", registro: medicion.registro });
+  }
 }

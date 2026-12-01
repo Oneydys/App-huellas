@@ -45,4 +45,17 @@ describe("crearAlmacenDemo", () => {
     expect(fn).toHaveBeenCalledTimes(1);
     quitar();
   });
+
+  it("permite editar a Milo y Toby, solo en memoria", () => {
+    const almacen = crearAlmacenDemo(HOY);
+    const milo = almacen.obtener().mascotas.find((m) => m.origen === "demo")!;
+    almacen.despachar({ tipo: "mascota/editar", id: milo.id, cambios: { nombre: "Milo editado" } });
+    expect(almacen.obtener().mascotas.find((m) => m.id === milo.id)?.nombre).toBe("Milo editado");
+  });
+
+  it("no edita mascotas que no son de demostración", () => {
+    const almacen = crearAlmacenDemo(HOY);
+    almacen.despachar({ tipo: "mascota/editar", id: "mascota-real-inventada", cambios: { nombre: "Otro" } });
+    expect(almacen.obtener().mascotas.some((m) => m.nombre === "Otro")).toBe(false);
+  });
 });

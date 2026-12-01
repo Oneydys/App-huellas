@@ -3,8 +3,14 @@ import { estadoVacio, type EstadoApp } from "./estado";
 import { crearDemo } from "../demo";
 import type { FechaISO } from "../fechas";
 
-/** Acciones que la demostración sí acepta: solo cambiar de mascota para ver a Milo o a Toby. */
-const PERMITIDAS = new Set<Accion["tipo"]>(["mascota/activar"]);
+/** Acciones que la demostración acepta. Editar y registrar solo afectan a Milo y Toby, y solo viven en memoria. */
+const PERMITIDAS = new Set<Accion["tipo"]>(["mascota/activar", "mascota/editar", "registro/agregar"]);
+
+function esDeDemo(estado: EstadoApp, accion: Accion): boolean {
+  if (accion.tipo === "mascota/editar") return estado.mascotas.some((m) => m.id === accion.id && m.origen === "demo");
+  if (accion.tipo === "registro/agregar") return estado.mascotas.some((m) => m.id === accion.registro.mascotaId && m.origen === "demo");
+  return true;
+}
 
 /**
  * Almacén en memoria para la demostración. Es de solo lectura: no toca el navegador ni Supabase,
@@ -23,6 +29,7 @@ export function crearAlmacenDemo(hoy: FechaISO) {
     },
     despachar: (accion: Accion): void => {
       if (!PERMITIDAS.has(accion.tipo)) return;
+      if (!esDeDemo(actual, accion)) return;
       const siguiente = reducir(actual, accion);
       if (siguiente === actual) return;
       actual = siguiente;

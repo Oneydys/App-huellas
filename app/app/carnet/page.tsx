@@ -10,7 +10,7 @@ import { IconoTipo } from "@/components/iconos";
 import { SelectorMascota } from "@/components/selector-mascota";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
-import { FormularioEdicion } from "@/components/formulario-edicion-mascota";
+import { aplicarEdicionMascota, FormularioEdicion } from "@/components/formulario-edicion-mascota";
 import { Hoja } from "@/components/ui/hoja";
 import { Boton, BotonLink } from "@/components/ui/boton";
 import { Chip } from "@/components/ui/chip";
@@ -242,8 +242,11 @@ export default function Carnet() {
               mascota={mascota}
               hoy={hoy}
               pesoAnterior={pesoActual(registros, mascota.id)?.kg}
-              alGuardar={() => undefined}
-              soloLectura
+              alGuardar={(m, pesoNuevo) => {
+                aplicarEdicionMascota(despachar, hoy, m, pesoNuevo);
+                setEditandoDemo(false);
+              }}
+              demo
             />
           )}
         </Hoja>
