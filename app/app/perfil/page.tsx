@@ -160,6 +160,15 @@ export default function Perfil() {
         )}
       </Aparece>
 
+
+      <Aparece className="flex flex-col gap-3">
+        <Aviso>{PLANTILLA.textos.avisoNoVeterinario}</Aviso>
+        <Boton variante="peligro" onClick={() => setBorrarTodo(true)}>
+          <Trash2 aria-hidden className="size-5" />
+          Borrar todos mis datos
+        </Boton>
+      </Aparece>
+
       <Aparece className="flex flex-col gap-3">
         <Boton
           variante="secundario"
@@ -169,14 +178,6 @@ export default function Perfil() {
           }}
         >
           Cerrar sesión
-        </Boton>
-      </Aparece>
-
-      <Aparece className="flex flex-col gap-3">
-        <Aviso>{PLANTILLA.textos.avisoNoVeterinario}</Aviso>
-        <Boton variante="peligro" onClick={() => setBorrarTodo(true)}>
-          <Trash2 aria-hidden className="size-5" />
-          Borrar todos mis datos
         </Boton>
       </Aparece>
 
