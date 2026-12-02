@@ -2,7 +2,7 @@
 
 import { Chip } from "@/components/ui/chip";
 import { MarcoFoto } from "@/components/marco-foto";
-import { dijeDe, describirEdad, razaOMestizo, type Mascota } from "@/lib/mascota";
+import { dijeDe, describirEdad, razaOMestizo, sexoDe, type Mascota } from "@/lib/mascota";
 import { personajePorId } from "@/lib/personajes";
 import { nombreDePais } from "@/lib/paises";
 
@@ -45,6 +45,7 @@ export function TarjetaCarnet({
           {razaOMestizo(mascota)} · {describirEdad(mascota, hoy)}
         </p>
         <p className="text-cuerpo font-bold">{nombreDePais(mascota.pais)}</p>
+        <p className="text-cuerpo font-bold">Sexo: {sexoDe(mascota)}</p>
         {dijeDe(mascota) && (
           <p className="mt-2 text-cuerpo font-bold">
             {/* El dije va en turquesa, el único color secundario de la marca, para que se distinga del collar. Punto en línea: así el texto se equilibra. */}

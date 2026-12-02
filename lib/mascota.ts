@@ -17,6 +17,15 @@ export const ETIQUETA_PRIORIDAD: Record<Prioridad, string> = {
   visita: "Revisión veterinaria",
 };
 
+/** Sexo de la mascota. Es opcional: los datos anteriores no lo tienen y nunca se asigna automáticamente. */
+export const SEXOS = ["hembra", "macho"] as const;
+export type Sexo = (typeof SEXOS)[number];
+
+export const ETIQUETA_SEXO: Record<Sexo, string> = {
+  hembra: "Hembra",
+  macho: "Macho",
+};
+
 export const fechaISOSchema = z
   .string({ error: "Escribe una fecha válida." })
   .refine(esFechaISO, { error: "Escribe una fecha válida." });
@@ -47,6 +56,8 @@ export const mascotaSchema = z
     personaje: z.enum(IDS_PERSONAJE, { error: "Elige un personaje." }),
     nacimiento: fechaISOSchema,
     nacimientoAproximado: z.boolean({ error: "Indica si la fecha es aproximada." }),
+    /** Sexo declarado por el tutor. Ausente = "Sin especificar". */
+    sexo: z.enum(SEXOS, { error: "Elige hembra o macho." }).optional(),
     raza: z.string({ error: "Revisa la raza." }).trim().max(40, { error: "La raza admite hasta 40 caracteres." }),
     /** Dije propio de la mascota. Si falta, se usa el del personaje. */
     dije: z.string().trim().max(40, { error: "El dije admite hasta 40 caracteres." }).optional(),
@@ -154,6 +165,11 @@ export function describirEdad(mascota: Pick<Mascota, "nacimiento">, hoy: FechaIS
   if (anios === 0) return m;
   if (anios >= 3 || meses === 0) return a;
   return `${a} y ${m}`;
+}
+
+/** Texto del sexo para mostrar: "Hembra", "Macho" o "Sin especificar" si el tutor no lo ha completado. */
+export function sexoDe(mascota: Pick<Mascota, "sexo">): string {
+  return mascota.sexo ? ETIQUETA_SEXO[mascota.sexo] : "Sin especificar";
 }
 
 export function razaOMestizo(mascota: Pick<Mascota, "raza" | "especie">): string {

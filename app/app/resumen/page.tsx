@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, Download, Printer } from "lucide-react";
+import { Copy, Download, Printer, Share2 } from "lucide-react";
+import Image from "next/image";
 import { useState } from "react";
 import { GraficoPeso } from "@/components/grafico-peso";
 import { SinMascota } from "@/components/sin-mascota";
@@ -26,6 +27,22 @@ export default function Resumen() {
   const [datos, ...secciones] = resumen.secciones;
   const pesos = historialDePeso(registros, mascota.id).slice(-6);
 
+  /** Menú nativo del teléfono (WhatsApp, correo, etc.); si no existe, se copia el texto como alternativa. */
+  async function compartir() {
+    if (typeof navigator !== "undefined" && "share" in navigator) {
+      try {
+        await navigator.share({ title: resumen.titulo, text: texto });
+        setMensaje("Compartido.");
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return;
+        setMensaje("No pudimos abrir el menú de compartir. Copia el texto o descárgalo.");
+      }
+      return;
+    }
+    await copiar();
+    setMensaje("Tu navegador no permite compartir directamente: copiamos el texto para que lo pegues donde quieras.");
+  }
+
   async function copiar() {
     try {
       await navigator.clipboard.writeText(texto);
@@ -36,7 +53,7 @@ export default function Resumen() {
   }
 
   return (
-    <Escalonado className="flex flex-col gap-6">
+    <Escalonado className="flex flex-col gap-6 pb-32">
       <Aparece className="no-imprimir flex flex-col gap-4">
         <div>
           <p className="text-etiqueta font-black tracking-wider text-suave-texto">RESUMEN PARA EL VETERINARIO</p>
@@ -49,8 +66,13 @@ export default function Resumen() {
 
       <Aparece>
         <article aria-label={resumen.titulo} className="documento rounded-tarjeta border border-linea bg-papel p-4">
+          {/* Cabecera con el logotipo oficial del proyecto (sin cambios de forma ni color). */}
+          <div className="flex items-center justify-between gap-3 pb-3">
+            <Image src="/images/peluvet-logo.png" alt={PLANTILLA.nombreApp} width={51} height={56} className="h-14 w-auto" />
+            <p className="shrink-0 text-right text-cuerpo text-suave-texto">{formatearFecha(hoy)}</p>
+          </div>
           {/* Portada: la mascota activa con su foto o personaje, igual que en el carnet. */}
-          <div className="flex items-center gap-4 rounded-tarjeta bg-gradient-to-br from-naranja-claro to-naranja-hondo p-4">
+          <div className="portada-resumen flex items-center gap-4 rounded-tarjeta bg-gradient-to-br from-naranja-claro to-naranja-hondo p-4">
             <span className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-2xl border-4 border-naranja bg-turquesa/20">
               <MascotaAvatar personaje={mascota.personaje} foto={mascota.foto} tamano={mascota.foto ? 72 : 64} />
             </span>
@@ -59,8 +81,8 @@ export default function Resumen() {
               <h2 className="break-words text-display font-black tracking-tight text-tinta">{mascota.nombre}</h2>
             </div>
           </div>
-          <header className="mt-3 flex items-start justify-end gap-3 border-b-2 border-tinta pb-3">
-            <p className="shrink-0 text-right text-cuerpo text-suave-texto">{formatearFecha(hoy)}</p>
+          <header className="mt-3 border-b-2 border-tinta pb-1">
+            <p className="text-etiqueta font-black tracking-wider text-suave-texto">Historial del carnet</p>
           </header>
           {resumen.esDemo && <Chip className="mt-2">DATOS DE DEMOSTRACIÓN</Chip>}
 
@@ -96,7 +118,10 @@ export default function Resumen() {
               </section>
             ))}
           </div>
-          <p className="mt-4 border-t border-linea pt-2 text-cuerpo text-suave-texto">{resumen.aviso}</p>
+          <footer className="pie-resumen mt-4 flex items-center justify-between gap-3 border-t border-linea pt-2 text-etiqueta text-suave-texto">
+            <span className="font-black">{PLANTILLA.nombreApp} · Resumen para el veterinario</span>
+          </footer>
+          <p className="mt-2 text-etiqueta text-suave-texto">{resumen.aviso}</p>
         </article>
       </Aparece>
 
@@ -104,6 +129,10 @@ export default function Resumen() {
         <Boton onClick={() => window.print()}>
           <Printer aria-hidden className="size-5" />
           Imprimir o guardar como PDF
+        </Boton>
+        <Boton onClick={compartir}>
+          <Share2 aria-hidden className="size-5" />
+          Compartir resumen
         </Boton>
         <Boton variante="secundario" onClick={copiar}>
           <Copy aria-hidden className="size-5" />

@@ -29,3 +29,20 @@ export function planVigente(estado: EstadoApp, hoy: FechaISO): Plan {
 export function puedeAgregarMascota(estado: EstadoApp, hoy: FechaISO): boolean {
   return mascotasPropias(estado).length < limiteDeMascotas(planVigente(estado, hoy));
 }
+
+/**
+ * Cuenta real: quita las mascotas, registros y cuidados de demostración (origen "demo").
+ * Los datos reales se devuelven tal cual, aunque no tengan el campo origen (versiones anteriores).
+ */
+export function sinDatosDeDemo(estado: EstadoApp): EstadoApp {
+  const mascotas = estado.mascotas.filter((m) => m.origen !== "demo");
+  const ids = new Set(mascotas.map((m) => m.id));
+  const activaValida = estado.mascotaActivaId && ids.has(estado.mascotaActivaId);
+  return {
+    ...estado,
+    mascotas,
+    registros: estado.registros.filter((r) => r.origen !== "demo" && ids.has(r.mascotaId)),
+    cuidados: estado.cuidados.filter((c) => c.origen !== "demo" && ids.has(c.mascotaId)),
+    mascotaActivaId: activaValida ? estado.mascotaActivaId : (mascotas[0]?.id ?? null),
+  };
+}

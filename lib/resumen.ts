@@ -1,5 +1,5 @@
 import { formatearFecha, hoyISO, type FechaISO } from "./fechas";
-import { describirEdad, razaOMestizo, type Mascota } from "./mascota";
+import { describirEdad, razaOMestizo, sexoDe, type Mascota } from "./mascota";
 import { nombreDePais } from "./paises";
 import { ETIQUETA_ESPECIE } from "./personajes";
 import { PLANTILLA } from "./plantilla";
@@ -27,13 +27,14 @@ export interface ResumenVeterinario {
   aviso: string;
 }
 
-const SECCIONES: { tipo: TipoRegistro; titulo: string; vacio: string; limite?: number }[] = [
-  { tipo: "vacuna", titulo: "Vacunas registradas", vacio: "Sin vacunas registradas.", limite: 8 },
-  { tipo: "desparasitacion", titulo: "Desparasitaciones", vacio: "Sin desparasitaciones registradas.", limite: 5 },
-  { tipo: "medicamento", titulo: "Medicamentos anotados", vacio: "Sin medicamentos anotados.", limite: 5 },
-  { tipo: "peso", titulo: "Peso (últimos registros)", vacio: "Sin registros de peso.", limite: 6 },
-  { tipo: "visita", titulo: "Visitas veterinarias", vacio: "Sin visitas registradas.", limite: 5 },
-  { tipo: "observacion", titulo: "Últimas observaciones de la familia", vacio: "Sin observaciones registradas.", limite: 4 },
+// Todos los registros reales de la mascota, por categoría; cada una va del más reciente al más antiguo.
+const SECCIONES: { tipo: TipoRegistro; titulo: string; vacio: string }[] = [
+  { tipo: "vacuna", titulo: "Vacunas", vacio: "Sin vacunas registradas." },
+  { tipo: "desparasitacion", titulo: "Desparasitaciones", vacio: "Sin desparasitaciones registradas." },
+  { tipo: "visita", titulo: "Visitas veterinarias", vacio: "Sin visitas registradas." },
+  { tipo: "medicamento", titulo: "Medicamentos y tratamientos", vacio: "Sin medicamentos anotados." },
+  { tipo: "peso", titulo: "Peso", vacio: "Sin registros de peso." },
+  { tipo: "observacion", titulo: "Observaciones", vacio: "Sin observaciones registradas." },
 ];
 
 function lineaDeRegistro(r: Registro): string {
@@ -54,6 +55,7 @@ export function construirResumen(
   const datos: string[] = [
     `Nombre: ${mascota.nombre}`,
     `Especie: ${ETIQUETA_ESPECIE[mascota.especie]}`,
+    `Sexo: ${sexoDe(mascota)}`,
     `Raza o tipo: ${razaOMestizo(mascota)}`,
     `Edad: ${describirEdad(mascota, hoy)}${mascota.nacimientoAproximado ? " (aproximada)" : ""}`,
     `País: ${nombreDePais(mascota.pais)}`,
@@ -65,10 +67,7 @@ export function construirResumen(
   const secciones: SeccionResumen[] = [{ tipo: "datos", titulo: "Datos de la mascota", lineas: datos }];
   for (const s of SECCIONES) {
     const todos = propios.filter((r) => r.tipo === s.tipo);
-    const delTipo = todos.slice(0, s.limite);
-    const lineas = delTipo.length ? delTipo.map(lineaDeRegistro) : [s.vacio];
-    const resto = todos.length - delTipo.length;
-    if (resto > 0) lineas.push(`Y ${resto} más antiguo${resto === 1 ? "" : "s"} en el carnet digital.`);
+    const lineas = todos.length ? todos.map(lineaDeRegistro) : [s.vacio];
     secciones.push({ tipo: s.tipo, titulo: s.titulo, lineas });
   }
 

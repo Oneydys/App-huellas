@@ -1,6 +1,6 @@
 import { estadoDeCategoria, ETIQUETA_ESTADO_CATEGORIA, type PropuestaCuidado } from "./calendario-vivo";
 import { formatearFecha, type FechaISO } from "./fechas";
-import { codigoMascota, describirEdad, razaOMestizo, type Mascota } from "./mascota";
+import { codigoMascota, describirEdad, razaOMestizo, sexoDe, type Mascota } from "./mascota";
 import { nombreDePais } from "./paises";
 import { ETIQUETA_ESPECIE } from "./personajes";
 import { PLANTILLA } from "./plantilla";
@@ -11,6 +11,7 @@ export interface DatosCarnet {
   nombre: string;
   linea1: string;
   linea2: string;
+  sexo: string;
   peso: string;
   vacunas: { estado: string; detalle: string };
 }
@@ -30,6 +31,7 @@ export function datosDelCarnet(
     nombre: mascota.nombre,
     linea1: `${ETIQUETA_ESPECIE[mascota.especie]} · ${razaOMestizo(mascota)}`,
     linea2: `${describirEdad(mascota, hoy)} · ${nombreDePais(mascota.pais)}`,
+    sexo: sexoDe(mascota),
     peso: peso ? formatearKg(peso.kg) : "Sin registro",
     vacunas: {
       estado: ETIQUETA_ESTADO_CATEGORIA[estado.estado],

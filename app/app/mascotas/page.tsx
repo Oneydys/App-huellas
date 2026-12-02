@@ -11,14 +11,14 @@ import { Chip } from "@/components/ui/chip";
 import { Hoja } from "@/components/ui/hoja";
 import { MascotaAvatar } from "@/components/ui/mascota-avatar";
 import { cn } from "@/lib/cn";
-import { describirEdad, razaOMestizo, type Mascota } from "@/lib/mascota";
-import { crearRegistro, pesoActual } from "@/lib/registros";
+import { describirEdad, razaOMestizo, sexoDe, type Mascota } from "@/lib/mascota";
+import { pesoActual } from "@/lib/registros";
 import { ETIQUETA_ESPECIE } from "@/lib/personajes";
 import { limiteDeMascotas } from "@/lib/plantilla";
 import { planVigente, puedeAgregarMascota } from "@/lib/store/selectores";
-import { nuevoId, useHuellas } from "@/lib/store/hooks";
+import { useHuellas } from "@/lib/store/hooks";
 import { useBaseDelPanel } from "@/lib/rutas";
-import { FormularioEdicion } from "@/components/formulario-edicion-mascota";
+import { FormularioEdicion, aplicarEdicionMascota } from "@/components/formulario-edicion-mascota";
 
 export default function Mascotas() {
   const base = useBaseDelPanel();
@@ -63,7 +63,7 @@ export default function Mascotas() {
                 <div className="min-w-0 flex-1">
                   <h2 className="break-words text-titulo font-black">{m.nombre}</h2>
                   <p className="text-cuerpo text-suave-texto">
-                    {ETIQUETA_ESPECIE[m.especie]} · {razaOMestizo(m)} · {describirEdad(m, hoy)}
+                    {ETIQUETA_ESPECIE[m.especie]} · {razaOMestizo(m)} · {describirEdad(m, hoy)} · {sexoDe(m)}
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {activa && <Chip tono="naranja">Activa</Chip>}
@@ -124,27 +124,7 @@ export default function Mascotas() {
             hoy={hoy}
             pesoAnterior={pesoActual(estado.registros, editando.id)?.kg}
             alGuardar={(m, pesoNuevo) => {
-              despachar({
-                tipo: "mascota/editar",
-                id: m.id,
-                cambios: {
-                  nombre: m.nombre,
-                  especie: m.especie,
-                  raza: m.raza,
-                  dije: m.dije,
-                  objetivoMinutos: m.objetivoMinutos,
-                  pais: m.pais,
-                  nacimiento: m.nacimiento,
-                  nacimientoAproximado: m.nacimientoAproximado,
-                  prioridad: m.prioridad,
-                  personaje: m.personaje,
-                  foto: m.foto,
-                },
-              });
-              if (pesoNuevo !== undefined) {
-                const medicion = crearRegistro({ mascotaId: m.id, tipo: "peso", fecha: hoy, kg: pesoNuevo }, { id: nuevoId("r"), hoy });
-                if (medicion.ok) despachar({ tipo: "registro/agregar", registro: medicion.registro });
-              }
+              aplicarEdicionMascota(despachar, hoy, m, pesoNuevo);
               setEditando(null);
             }}
           />

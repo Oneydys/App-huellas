@@ -296,6 +296,16 @@ dd {
   margin: 12mm;
 }
 
+@page {
+  size: A4;
+  margin: 14mm 14mm 18mm;
+  @bottom-right {
+    content: "Peluvet · página " counter(page) " de " counter(pages);
+    font-size: 8pt;
+    color: #555;
+  }
+}
+
 @media print {
   html,
   body {
@@ -326,6 +336,15 @@ dd {
   }
   .documento h2 {
     font-size: 18pt !important;
+  }
+  /* Portada compacta al imprimir para que el historial ocupe menos hojas. */
+  .documento .portada-resumen {
+    background: #fff !important;
+    border: 1.5pt solid #ffa51f !important;
+    padding: 6pt !important;
+  }
+  .documento section {
+    margin-top: 4pt;
   }
   .documento h3 {
     font-size: 11pt !important;

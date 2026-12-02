@@ -8,7 +8,7 @@ import { Boton } from "@/components/ui/boton";
 import { Campo, Selector } from "@/components/ui/campo";
 import { MascotaAvatar } from "@/components/ui/mascota-avatar";
 import { cn } from "@/lib/cn";
-import { dijeDe, objetivoDe, mascotaSchema, PRIORIDADES, ETIQUETA_PRIORIDAD, type Mascota, type Prioridad } from "@/lib/mascota";
+import { dijeDe, objetivoDe, mascotaSchema, PRIORIDADES, ETIQUETA_PRIORIDAD, ETIQUETA_SEXO, SEXOS, type Mascota, type Prioridad, type Sexo } from "@/lib/mascota";
 import { PAISES, type CodigoPais } from "@/lib/paises";
 import { crearRegistro, parsearKg } from "@/lib/registros";
 import { personajesDe, type Especie, type IdPersonaje } from "@/lib/personajes";
@@ -35,11 +35,14 @@ export function FormularioEdicion({
   const [raza, setRaza] = useState(mascota.raza);
   // Sin dije propio (datos anteriores) se muestra el que ya se ve en el carnet, para no cambiarlo sin querer.
   const [dije, setDije] = useState(dijeDe(mascota));
-  const [objetivo, setObjetivo] = useState(String(objetivoDe(mascota)));
+  // Sin objetivo propio, el campo queda vacío y no se guarda: el valor de 30 minutos solo es el de referencia.
+  const [objetivo, setObjetivo] = useState(mascota.objetivoMinutos === undefined ? "" : String(mascota.objetivoMinutos));
   const [pais, setPais] = useState<CodigoPais>(mascota.pais);
   const [nacimiento, setNacimiento] = useState(mascota.nacimiento);
   const [aproximada, setAproximada] = useState(mascota.nacimientoAproximado);
   const [especie, setEspecie] = useState<Especie>(mascota.especie);
+  // "" = Sin especificar: el tutor debe elegirlo; nunca se asigna solo.
+  const [sexo, setSexo] = useState<Sexo | "">(mascota.sexo ?? "");
   const [prioridad, setPrioridad] = useState<Prioridad>(mascota.prioridad);
   const [personaje, setPersonaje] = useState<IdPersonaje>(mascota.personaje);
   const [foto, setFoto] = useState<string | undefined>(mascota.foto);
@@ -53,13 +56,15 @@ export function FormularioEdicion({
       ...mascota,
       nombre,
       raza,
-      dije,
+      // Si el dije no se tocó y la mascota no tiene dije propio, no se escribe el del personaje: se conserva tal cual.
+      dije: mascota.dije === undefined && dije === dijeDe(mascota) ? undefined : dije,
       objetivoMinutos: objetivo.trim() ? Number(objetivo) : undefined,
       pais,
       nacimiento,
       nacimientoAproximado: aproximada,
       prioridad,
       especie,
+      sexo: sexo || undefined,
       personaje,
       foto,
     };
@@ -148,6 +153,14 @@ export function FormularioEdicion({
         <option value="perro">Perro</option>
         <option value="gato">Gato</option>
       </Selector>
+      <Selector etiqueta="Sexo" value={sexo} onChange={(e) => setSexo(e.target.value as Sexo | "")}>
+        <option value="">Sin especificar</option>
+        {SEXOS.map((s) => (
+          <option key={s} value={s}>
+            {ETIQUETA_SEXO[s]}
+          </option>
+        ))}
+      </Selector>
       {(errorFoto || errores.foto) && (
         <p role="alert" className="text-cuerpo font-bold text-error">
           {errorFoto || errores.foto}
@@ -198,6 +211,7 @@ export function FormularioEdicion({
           <Campo
             etiqueta="Objetivo diario de actividad (minutos, opcional)"
             value={objetivo}
+            placeholder={String(objetivoDe({ objetivoMinutos: undefined }))}
             inputMode="numeric"
             maxLength={3}
             error={errores.objetivoMinutos}
@@ -232,6 +246,7 @@ export function aplicarEdicionMascota(
     cambios: {
       nombre: m.nombre,
       especie: m.especie,
+      sexo: m.sexo,
       raza: m.raza,
       dije: m.dije,
           pais: m.pais,

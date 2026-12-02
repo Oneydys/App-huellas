@@ -20,6 +20,13 @@ const MIGRACIONES: Record<number, (estado: Crudo) => Crudo> = {
 
 export type ResultadoMigracion = { ok: true; estado: EstadoApp } | { ok: false; motivo: string };
 
+/** Versiones anteriores no guardaban el origen: un registro sin origen es un dato real del usuario. */
+function completarOrigen(estado: Crudo): Crudo {
+  const poner = (lista: unknown) =>
+    Array.isArray(lista) ? lista.map((x) => (typeof x === "object" && x !== null && (x as Crudo).origen === undefined ? { ...x, origen: "usuario" } : x)) : lista;
+  return { ...estado, mascotas: poner(estado.mascotas), registros: poner(estado.registros), cuidados: poner(estado.cuidados) };
+}
+
 export function migrarEstado(crudo: unknown): ResultadoMigracion {
   if (typeof crudo !== "object" || crudo === null || Array.isArray(crudo)) {
     return { ok: false, motivo: "Los datos guardados no tienen el formato esperado." };
@@ -35,7 +42,7 @@ export function migrarEstado(crudo: unknown): ResultadoMigracion {
     actual = paso(actual);
     version += 1;
   }
-  const r = estadoSchema.safeParse(actual);
+  const r = estadoSchema.safeParse(completarOrigen(actual));
   if (!r.success) {
     return { ok: false, motivo: "Algunos datos guardados no son válidos." };
   }

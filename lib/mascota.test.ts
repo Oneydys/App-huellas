@@ -7,7 +7,9 @@ import {
   edadEnMeses,
   etapaDeVida,
   nacimientoDesdeEdad,
+  mascotaSchema,
   razaOMestizo,
+  sexoDe,
   type DatosMascota,
 } from "./mascota";
 
@@ -117,5 +119,27 @@ describe("mascota", () => {
     expect(c).toMatch(/^HU-[0-9A-Z]{11}$/);
     expect(c).not.toBe(codigoMascota("m-124"));
     expect(codigoMascota("m-123-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d")).toMatch(/^HU-[0-9A-Z]{11}$/);
+  });
+});
+
+describe("sexo", () => {
+  it("muestra Sin especificar cuando la mascota no tiene sexo, sin asignarlo", () => {
+    const r = crearMascota(datos, { id: "m1", hoy: HOY });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.mascota.sexo).toBeUndefined();
+      expect(sexoDe(r.mascota)).toBe("Sin especificar");
+    }
+  });
+
+  it("muestra Hembra o Macho según lo que elija el tutor", () => {
+    expect(sexoDe({ sexo: "hembra" })).toBe("Hembra");
+    expect(sexoDe({ sexo: "macho" })).toBe("Macho");
+  });
+
+  it("acepta solo hembra o macho, y los datos anteriores sin sexo siguen siendo válidos", () => {
+    const r = crearMascota({ ...datos, sexo: "hembra" }, { id: "m1", hoy: HOY });
+    expect(r.ok).toBe(true);
+    expect(mascotaSchema.safeParse({ ...(r.ok ? r.mascota : {}), sexo: "otro" }).success).toBe(false);
   });
 });

@@ -16,11 +16,14 @@ import {
   describirEdad,
   dijeDe,
   ETIQUETA_PRIORIDAD,
+  ETIQUETA_SEXO,
   nacimientoDesdeEdad,
   PRIORIDADES,
   razaOMestizo,
+  SEXOS,
   type Mascota,
   type Prioridad,
+  type Sexo,
 } from "@/lib/mascota";
 import { nombreDePais, PAISES, type CodigoPais } from "@/lib/paises";
 import { ETIQUETA_ESPECIE, personajePorId, personajesPermitidos, type IdPersonaje } from "@/lib/personajes";
@@ -41,6 +44,8 @@ interface Borrador {
   anios: number;
   meses: number;
   raza: string;
+  /** "" = Sin especificar: opcional, nunca se asigna solo. */
+  sexo: Sexo | "";
   dije: string;
   pais: CodigoPais | "";
   peso: string;
@@ -61,6 +66,7 @@ const INICIAL: Borrador = {
   anios: 1,
   meses: 0,
   raza: "",
+  sexo: "",
   dije: "",
   pais: "",
   peso: "",
@@ -190,6 +196,7 @@ export function AsistenteMascota({
         nacimiento: nacimientoDesdeEdad(b.anios, b.meses, hoy),
         nacimientoAproximado: true,
         raza: b.raza,
+        sexo: b.sexo || undefined,
         dije: b.dije,
         pais: b.pais,
         prioridad: b.prioridad,
@@ -442,6 +449,19 @@ export function AsistenteMascota({
                 placeholder="Criollo, beagle, persa"
                 onChange={(e) => actualizar("raza", e.target.value)}
               />
+              <Selector
+                className="mt-4"
+                etiqueta="Sexo (opcional)"
+                value={b.sexo}
+                onChange={(e) => actualizar("sexo", e.target.value as Sexo | "")}
+              >
+                <option value="">Sin especificar</option>
+                {SEXOS.map((s) => (
+                  <option key={s} value={s}>
+                    {ETIQUETA_SEXO[s]}
+                  </option>
+                ))}
+              </Selector>
               <Campo
                 className="mt-4"
                 etiqueta="Dije (opcional)"

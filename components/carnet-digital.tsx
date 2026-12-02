@@ -78,6 +78,7 @@ export function CarnetDigital({ mascota, datos, alCompartir }: { mascota: Mascot
         <h1 className="mt-4 break-words text-display font-black tracking-tight">{datos.nombre}</h1>
         <p className="mt-1 text-cuerpo font-bold">{datos.linea1}</p>
         <p className="text-cuerpo text-suave-texto">{datos.linea2}</p>
+        <p className="text-cuerpo text-suave-texto">Sexo: {datos.sexo}</p>
 
         {/* El código (HU-…, unos 143 px en negrita) no cabe en la columna de 3fr por debajo de 400 px: entonces ocupa una fila entera. */}
         <dl className="mt-4 grid grid-cols-1 gap-3 text-cuerpo min-[400px]:grid-cols-[2fr_3fr]">

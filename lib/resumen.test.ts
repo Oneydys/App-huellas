@@ -12,13 +12,22 @@ describe("resumen veterinario", () => {
   it("reúne solo los registros de la mascota, con sus secciones", () => {
     const r = construirResumen(luna, demo.registros, HOY);
     const titulos = r.secciones.map((s) => s.titulo);
-    expect(titulos).toContain("Vacunas registradas");
-    expect(titulos).toContain("Peso (últimos registros)");
+    expect(titulos).toContain("Vacunas");
+    expect(titulos).toContain("Peso");
     const peso = r.secciones.find((s) => s.tipo === "peso");
     expect(peso?.lineas[0]).toContain("4,5 kg");
     const todo = resumenATexto(r);
     expect(todo).not.toContain("Tratamiento de ejemplo"); // el medicamento es de Toby
     expect(todo).toContain("Milo");
+  });
+
+  it("incluye el sexo junto a la especie, y Sin especificar si el tutor no lo completó", () => {
+    const sinDato = construirResumen({ ...luna, sexo: undefined }, demo.registros, HOY);
+    const datosSinDato = sinDato.secciones[0].lineas;
+    expect(datosSinDato).toContain("Sexo: Sin especificar");
+    expect(datosSinDato.indexOf("Sexo: Sin especificar")).toBe(datosSinDato.findIndex((l) => l.startsWith("Especie:")) + 1);
+    const conDato = construirResumen({ ...luna, sexo: "hembra" }, demo.registros, HOY);
+    expect(conDato.secciones[0].lineas).toContain("Sexo: Hembra");
   });
 
   it("rotula la demostración y aclara que no diagnostica", () => {
@@ -27,7 +36,7 @@ describe("resumen veterinario", () => {
     expect(texto).toContain("No diagnostica");
   });
 
-  it("limita cada sección para que el documento quepa en una página", () => {
+  it("incluye todos los registros de cada sección, sin omitir los antiguos", () => {
     const muchos = Array.from({ length: 12 }, (_, i) => ({
       id: `p${i}`,
       mascotaId: luna.id,
@@ -38,8 +47,8 @@ describe("resumen veterinario", () => {
       nota: undefined,
     }));
     const peso = construirResumen(luna, muchos, HOY).secciones.find((s) => s.tipo === "peso");
-    expect(peso?.lineas).toHaveLength(7);
-    expect(peso?.lineas.at(-1)).toMatch(/Y 6 más antiguos/);
+    expect(peso?.lineas).toHaveLength(12);
+    expect(peso?.lineas.some((l) => /más antiguos/.test(l))).toBe(false);
   });
 
   it("indica 'sin registros' cuando una sección está vacía", () => {
