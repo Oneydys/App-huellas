@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { useSoloLectura } from "@/lib/rutas";
 import { useState } from "react";
 import { ChipsCuidado } from "@/components/cuidado";
 import { IconoTipo } from "@/components/iconos";
+import { FormularioRegistro } from "@/components/formulario-registro";
 import { useRegistroRapido } from "@/components/registro-rapido";
+import { useAvisos } from "@/components/toast";
 import { SinMascota } from "@/components/sin-mascota";
 import { Aviso } from "@/components/ui/aviso";
 import { Aparece, Escalonado } from "@/components/ui/aparece";
@@ -15,7 +17,7 @@ import { AreaTexto, Campo, Selector } from "@/components/ui/campo";
 import { Hoja } from "@/components/ui/hoja";
 import type { PropuestaCuidado } from "@/lib/calendario-vivo";
 import { cn } from "@/lib/cn";
-import { CATEGORIAS_CUIDADO, crearCuidado, ETIQUETA_CATEGORIA, type CategoriaCuidado } from "@/lib/cuidados";
+import { CATEGORIAS_CUIDADO, crearCuidado, ETIQUETA_CATEGORIA, type CategoriaCuidado, type CuidadoProgramado } from "@/lib/cuidados";
 import {
   anioMes,
   describirDias,
@@ -27,7 +29,7 @@ import {
 } from "@/lib/fechas";
 import { nombreDePais } from "@/lib/paises";
 import { PLANTILLA } from "@/lib/plantilla";
-import { detalleRegistro, ETIQUETA_TIPO, tituloRegistro, type Registro } from "@/lib/registros";
+import { detalleRegistro, ETIQUETA_TIPO, ordenarRecientes, tituloRegistro, type Registro } from "@/lib/registros";
 import { nuevoId } from "@/lib/store/hooks";
 import { useVistaMascota } from "@/lib/store/vistas";
 
@@ -44,17 +46,20 @@ function FormularioCuidado({
   mascotaId,
   hoy,
   fechaInicial,
+  inicial,
   alGuardar,
 }: {
   mascotaId: string;
   hoy: FechaISO;
   fechaInicial: FechaISO;
+  /** Evento que se está editando: el formulario se abre con sus datos. */
+  inicial?: CuidadoProgramado | null;
   alGuardar: (cuidado: Parameters<typeof crearCuidado>[0]) => Record<string, string> | null;
 }) {
-  const [categoria, setCategoria] = useState<CategoriaCuidado>("visita");
-  const [titulo, setTitulo] = useState("");
-  const [fecha, setFecha] = useState(fechaInicial);
-  const [nota, setNota] = useState("");
+  const [categoria, setCategoria] = useState<CategoriaCuidado>(inicial?.categoria ?? "visita");
+  const [titulo, setTitulo] = useState(inicial && inicial.titulo !== ETIQUETA_CATEGORIA[inicial.categoria] ? inicial.titulo : "");
+  const [fecha, setFecha] = useState(inicial?.fecha ?? fechaInicial);
+  const [nota, setNota] = useState(inicial?.nota ?? "");
   const [errores, setErrores] = useState<Record<string, string>>({});
 
   return (
@@ -63,6 +68,11 @@ function FormularioCuidado({
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
+        // «Otros cuidados» necesita un nombre escrito por la persona.
+        if (categoria === "otro" && !titulo.trim()) {
+          setErrores({ titulo: "Escribe el nombre del cuidado." });
+          return;
+        }
         setErrores(alGuardar({ mascotaId, categoria, titulo: titulo.trim() || ETIQUETA_CATEGORIA[categoria], fecha, nota }) ?? {});
       }}
     >
@@ -78,10 +88,10 @@ function FormularioCuidado({
         ))}
       </Selector>
       <Campo
-        etiqueta="Título (opcional)"
+        etiqueta={categoria === "otro" ? "Nombre del cuidado" : "Título (opcional)"}
         value={titulo}
         maxLength={60}
-        placeholder={ETIQUETA_CATEGORIA[categoria]}
+        placeholder={categoria === "otro" ? "Ejemplo: baño medicado" : ETIQUETA_CATEGORIA[categoria]}
         error={errores.titulo}
         onChange={(e) => setTitulo(e.target.value)}
       />
@@ -95,7 +105,7 @@ function FormularioCuidado({
       />
       <AreaTexto etiqueta="Nota (opcional)" value={nota} maxLength={280} onChange={(e) => setNota(e.target.value)} />
       <Aviso>Peluvet no envía avisos: este cuidado aparecerá en tu calendario y en el inicio.</Aviso>
-      <Boton type="submit">Programar cuidado</Boton>
+      <Boton type="submit">{inicial ? "Guardar cambios" : "Programar cuidado"}</Boton>
     </form>
   );
 }
@@ -103,11 +113,13 @@ function FormularioCuidado({
 function FilaCuidado({
   p,
   alEliminar,
+  alEditar,
   alHecho,
   alAnotarPeso,
 }: {
   p: PropuestaCuidado;
   alEliminar: (id: string) => void;
+  alEditar?: (id: string) => void;
   alHecho: (p: PropuestaCuidado) => void;
   alAnotarPeso: () => void;
 }) {
@@ -142,6 +154,17 @@ function FilaCuidado({
             Hecho hoy
           </Boton>
         ) : null}
+        {p.cuidadoId && alEditar && (
+          <button
+            type="button"
+            aria-label={`Editar ${p.titulo}`}
+            onClick={() => alEditar(p.cuidadoId as string)}
+            className="inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-cuerpo font-black text-tinta"
+          >
+            <Pencil aria-hidden className="size-4" />
+            Editar
+          </button>
+        )}
         {p.cuidadoId && (
           <button
             type="button"
@@ -182,7 +205,11 @@ function RegistrosDelDia({ registros }: { registros: Registro[] }) {
 }
 
 export default function Calendario() {
-  const { mascota, hoy, calendario, registros, despachar } = useVistaMascota();
+  const { mascota, hoy, calendario, registros, estado, despachar } = useVistaMascota();
+  const { mostrar } = useAvisos();
+  const [editandoRegistro, setEditandoRegistro] = useState<Registro | null>(null);
+  const [borrandoRegistro, setBorrandoRegistro] = useState<Registro | null>(null);
+  const [editandoCuidado, setEditandoCuidado] = useState<CuidadoProgramado | null>(null);
   const soloLectura = useSoloLectura();
   const hechoHoy = useHechoHoy();
   const { abrir } = useRegistroRapido();
@@ -200,6 +227,9 @@ export default function Calendario() {
   for (const r of registros) porRegistroFecha.set(r.fecha, [...(porRegistroFecha.get(r.fecha) ?? []), r]);
 
   const lista = dia ? (porFecha.get(dia) ?? []) : calendario.propuestas;
+  // Eventos que programó la persona, separados de las sugerencias orientativas de Peluvet.
+  const misEventos = lista.filter((p) => p.cuidadoId);
+  const sugerencias = lista.filter((p) => !p.cuidadoId);
   const registrosDia = dia ? (porRegistroFecha.get(dia) ?? []) : [];
   const moverMes = (delta: number) => {
     const d = new Date(Date.UTC(anio, mes - 1 + delta, 1));
@@ -312,13 +342,34 @@ export default function Calendario() {
         {dia && lista.length === 0 && registrosDia.length > 0 && (
           <p className="text-cuerpo text-suave-texto">No hay cuidados programados ese día.</p>
         )}
+        {misEventos.length > 0 && (
+          <section aria-label="Mis eventos" className="flex flex-col gap-3">
+            <h3 className="text-cuerpo font-black text-suave-texto">Mis eventos</h3>
+            <ul className="flex flex-col gap-3">
+              {misEventos.map((p) => (
+                <FilaCuidado
+                  key={p.id}
+                  p={p}
+                  alEliminar={(id) => despachar({ tipo: "cuidado/eliminar", id })}
+                  alEditar={(id) => {
+                    const c = estado.cuidados.find((x) => x.id === id);
+                    if (c) setEditandoCuidado(c);
+                  }}
+                  alHecho={hechoHoy}
+                  alAnotarPeso={() => abrir({ tipo: "peso" })}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+        {sugerencias.length > 0 && !dia && <h3 className="text-cuerpo font-black text-suave-texto">Sugerencias orientativas de Peluvet</h3>}
         {lista.length > 0 && (
           <>
             {dia && <h3 className="text-cuerpo font-black text-suave-texto">Cuidados programados</h3>}
           <div className="flex flex-col gap-6">
             {GRUPOS.map((g) => {
               // Sin día elegido, el grupo «Ese día» (que acepta todo) no se muestra: evita repetir la lista entera.
-              const items = lista.filter((p) => (dia ? g.id === "dia" : g.id !== "dia" && g.cuando(p)));
+              const items = sugerencias.filter((p) => (dia ? g.id === "dia" : g.id !== "dia" && g.cuando(p)));
               if (items.length === 0) return null;
               return (
                 <section key={g.id} aria-label={g.titulo} className="flex flex-col gap-3">
@@ -341,6 +392,100 @@ export default function Calendario() {
           </>
         )}
       </Aparece>
+
+      <Aparece className="flex flex-col gap-3">
+        <h2 className="text-titulo font-black">Mis registros</h2>
+        {ordenarRecientes(registros).filter((r) => r.tipo !== "actividad").length === 0 ? (
+          <p className="rounded-tarjeta bg-hundido p-4 text-cuerpo text-suave-texto">
+            Todavía no hay registros. Las vacunas, desparasitaciones y visitas que agregues aparecerán aquí.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {ordenarRecientes(registros)
+              .filter((r) => r.tipo !== "actividad")
+              .map((r) => (
+                <li key={r.id} className="flex items-start gap-3 rounded-tarjeta border border-linea bg-papel p-4">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-control bg-hundido text-turquesa-texto">
+                    <IconoTipo tipo={r.tipo} className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-etiqueta font-black tracking-wider text-suave-texto">
+                      {ETIQUETA_TIPO[r.tipo].toUpperCase()} · {formatearFecha(r.fecha, "corta")}
+                    </p>
+                    <p className="break-words text-cuerpo font-black">{tituloRegistro(r)}</p>
+                    {detalleRegistro(r) && <p className="text-cuerpo text-suave-texto">{detalleRegistro(r)}</p>}
+                  </div>
+                  <div className="flex shrink-0 items-center">
+                    <button
+                      type="button"
+                      aria-label={`Editar ${ETIQUETA_TIPO[r.tipo].toLowerCase()} del ${formatearFecha(r.fecha, "corta")}`}
+                      onClick={() => setEditandoRegistro(r)}
+                      className="grid size-11 place-items-center rounded-control text-suave-texto"
+                    >
+                      <Pencil aria-hidden className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Eliminar ${ETIQUETA_TIPO[r.tipo].toLowerCase()} del ${formatearFecha(r.fecha, "corta")}`}
+                      onClick={() => setBorrandoRegistro(r)}
+                      className="grid size-11 place-items-center rounded-control text-error"
+                    >
+                      <Trash2 aria-hidden className="size-5" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+          </ul>
+        )}
+      </Aparece>
+
+      <Hoja abierta={borrandoRegistro !== null} titulo="¿Borrar este registro?" alCerrar={() => setBorrandoRegistro(null)}>
+        <p className="text-cuerpo text-suave-texto">Se quitará de tu carnet. Puedes deshacerlo durante unos segundos.</p>
+        <div className="mt-6 flex flex-col gap-3">
+          <Boton
+            variante="peligro"
+            onClick={() => {
+              const r = borrandoRegistro;
+              if (!r) return;
+              despachar({ tipo: "registro/eliminar", id: r.id });
+              mostrar(`Eliminamos «${ETIQUETA_TIPO[r.tipo]}» del ${formatearFecha(r.fecha, "corta")}.`, {
+                etiqueta: "Deshacer",
+                alHacer: () => despachar({ tipo: "registro/agregar", registro: r }),
+              });
+              setBorrandoRegistro(null);
+            }}
+          >
+            Sí, borrar
+          </Boton>
+          <Boton variante="secundario" onClick={() => setBorrandoRegistro(null)}>
+            Cancelar
+          </Boton>
+        </div>
+      </Hoja>
+
+      <Hoja abierta={editandoRegistro !== null} titulo="Corregir registro" alCerrar={() => setEditandoRegistro(null)}>
+        {editandoRegistro && (
+          <FormularioRegistro key={editandoRegistro.id} editar={editandoRegistro} enHoja alTerminar={() => setEditandoRegistro(null)} />
+        )}
+      </Hoja>
+
+      <Hoja abierta={editandoCuidado !== null} titulo="Editar evento" alCerrar={() => setEditandoCuidado(null)}>
+        {editandoCuidado && (
+          <FormularioCuidado
+            mascotaId={mascota.id}
+            hoy={hoy}
+            fechaInicial={editandoCuidado.fecha}
+            inicial={editandoCuidado}
+            alGuardar={(datos) => {
+              const r = crearCuidado(datos, { id: editandoCuidado.id, hoy });
+              if (!r.ok) return r.errores;
+              despachar({ tipo: "cuidado/editar", id: editandoCuidado.id, cambios: { categoria: r.cuidado.categoria, titulo: r.cuidado.titulo, fecha: r.cuidado.fecha, nota: r.cuidado.nota } });
+              setEditandoCuidado(null);
+              return null;
+            }}
+          />
+        )}
+      </Hoja>
 
       <Hoja abierta={programando} titulo={`Programar para ${mascota.nombre}`} alCerrar={() => setProgramando(false)}>
         <FormularioCuidado

@@ -58,9 +58,11 @@ const CATEGORIAS_CON_REGLA = ["vacuna", "desparasitacion", "peso", "visita"] as 
 const ORDEN_CATEGORIA: Record<CategoriaCuidado, number> = {
   vacuna: 0,
   desparasitacion: 1,
-  visita: 2,
-  peso: 3,
-  medicamento: 4,
+  limpieza: 2,
+  visita: 3,
+  peso: 4,
+  medicamento: 5,
+  otro: 6,
 };
 const DIAS_PROXIMO = 30;
 
@@ -207,8 +209,11 @@ export function cuidadoDestacado(
 
 export type EstadoCategoria = "al-dia" | "proximo" | "pasada" | "sin-registro";
 
+/** Categorías con registros propios: las que tienen su propio historial en el carnet. */
+export type CategoriaConRegistro = Extract<CategoriaCuidado, "vacuna" | "desparasitacion" | "peso" | "visita">;
+
 export interface ResumenCategoria {
-  categoria: CategoriaCuidado;
+  categoria: CategoriaConRegistro;
   estado: EstadoCategoria;
   ultimo?: Registro;
   proxima?: PropuestaCuidado;
@@ -226,7 +231,7 @@ export const ETIQUETA_ESTADO_CATEGORIA: Record<EstadoCategoria, string> = {
  * registró. "Al día" significa "sin fecha pasada según tus registros", nunca un aval médico.
  */
 export function estadoDeCategoria(
-  categoria: Exclude<CategoriaCuidado, "medicamento">,
+  categoria: CategoriaConRegistro,
   registros: readonly Registro[],
   propuestas: readonly PropuestaCuidado[],
   mascotaId: string,

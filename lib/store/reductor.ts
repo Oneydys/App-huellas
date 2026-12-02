@@ -1,4 +1,4 @@
-import type { CuidadoProgramado } from "../cuidados";
+import { cuidadoSchema, type CuidadoProgramado } from "../cuidados";
 import type { DatosDemo } from "../demo";
 import type { FechaISO } from "../fechas";
 import { mascotaSchema, type Mascota } from "../mascota";
@@ -24,6 +24,7 @@ export type Accion =
   | { tipo: "cuidado/completar"; id: string; fecha: FechaISO }
   | { tipo: "cuidado/reabrir"; id: string }
   | { tipo: "cuidado/eliminar"; id: string }
+  | { tipo: "cuidado/editar"; id: string; cambios: Partial<Pick<CuidadoProgramado, "categoria" | "titulo" | "fecha" | "nota">> }
   | { tipo: "demo/cargar"; demo: DatosDemo }
   | { tipo: "demo/quitar" }
   | { tipo: "plan/establecer"; plan: Plan; hoy: FechaISO }
@@ -99,6 +100,13 @@ export function reducir(estado: EstadoApp, accion: Accion): EstadoApp {
       };
     case "cuidado/eliminar":
       return { ...estado, cuidados: estado.cuidados.filter((c) => c.id !== accion.id) };
+    case "cuidado/editar": {
+      const actual = estado.cuidados.find((c) => c.id === accion.id);
+      if (!actual) return estado;
+      const candidato = cuidadoSchema.safeParse({ ...actual, ...accion.cambios });
+      if (!candidato.success) return estado;
+      return { ...estado, cuidados: estado.cuidados.map((c) => (c.id === accion.id ? candidato.data : c)) };
+    }
     case "demo/cargar": {
       // Las entradas de demostración se actualizan con su versión actual (p. ej. una foto nueva),
       // así un navegador con datos demo guardados no se queda con los antiguos.

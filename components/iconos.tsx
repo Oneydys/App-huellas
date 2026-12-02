@@ -1,8 +1,10 @@
 import {
   Bug,
+  ClipboardList,
   Footprints,
   House,
   NotebookPen,
+  Sparkles,
   PersonStanding,
   Pill,
   Puzzle,
@@ -34,7 +36,10 @@ export const ICONOS_ACTIVIDAD: Record<TipoActividad, LucideIcon> = {
   "paseo-arnes": Footprints,
 };
 
-export function IconoTipo({ tipo, className }: { tipo: TipoRegistro; className?: string }) {
-  const Icono = ICONOS_TIPO[tipo];
+/** Iconos extra de los cuidados programados que no son un tipo de registro. */
+export const ICONOS_CUIDADO_EXTRA = { limpieza: Sparkles, otro: ClipboardList } as const;
+
+export function IconoTipo({ tipo, className }: { tipo: TipoRegistro | "limpieza" | "otro"; className?: string }) {
+  const Icono = tipo === "limpieza" || tipo === "otro" ? ICONOS_CUIDADO_EXTRA[tipo] : ICONOS_TIPO[tipo];
   return <Icono aria-hidden className={className} />;
 }

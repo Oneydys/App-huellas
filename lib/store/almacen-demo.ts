@@ -37,12 +37,13 @@ export function crearAlmacenDemo(hoy: FechaISO) {
       if (!PERMITIDAS.has(accion.tipo)) return;
       if (!esDeDemo(actual, accion)) return;
       let siguiente = reducir(actual, accion);
-      // Cuando el visitante registra su propia actividad, se quitan las actividades de ejemplo de esa mascota.
-      if (accion.tipo === "registro/agregar" && accion.registro.tipo === "actividad" && accion.registro.origen === "usuario") {
-        const mascotaId = accion.registro.mascotaId;
+      // Al registrar un dato real de un tipo, se quitan solo los ejemplos de ese mismo tipo y de esa mascota.
+      // El resto de los ejemplos y los datos de la otra mascota no se tocan.
+      if (accion.tipo === "registro/agregar" && accion.registro.origen === "usuario") {
+        const { mascotaId, tipo } = accion.registro;
         siguiente = {
           ...siguiente,
-          registros: siguiente.registros.filter((r) => !(r.tipo === "actividad" && r.origen === "demo" && r.mascotaId === mascotaId)),
+          registros: siguiente.registros.filter((r) => !(r.origen === "demo" && r.mascotaId === mascotaId && r.tipo === tipo)),
         };
       }
       if (siguiente === actual) return;

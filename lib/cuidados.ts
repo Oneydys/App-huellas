@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { FechaISO } from "./fechas";
 import { fechaISOSchema, ORIGENES } from "./mascota";
 
-export const CATEGORIAS_CUIDADO = ["vacuna", "desparasitacion", "peso", "visita", "medicamento"] as const;
+export const CATEGORIAS_CUIDADO = ["vacuna", "desparasitacion", "limpieza", "peso", "visita", "medicamento", "otro"] as const;
 export type CategoriaCuidado = (typeof CATEGORIAS_CUIDADO)[number];
 
 export const ETIQUETA_CATEGORIA: Record<CategoriaCuidado, string> = {
@@ -11,6 +11,8 @@ export const ETIQUETA_CATEGORIA: Record<CategoriaCuidado, string> = {
   peso: "Control de peso",
   visita: "Visita veterinaria",
   medicamento: "Medicamento",
+  limpieza: "Limpieza dental",
+  otro: "Otros cuidados",
 };
 
 /** Cuidado que la propia persona programa; Peluvet no envía avisos por sí sola. */

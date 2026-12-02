@@ -20,6 +20,10 @@ export function datosDeHechoRapido(
       return { ...comun, tipo: "desparasitacion", via: "sin-especificar" };
     case "visita":
       return { ...comun, tipo: "visita", motivo: propio ? p.titulo : "Revisión veterinaria" };
+    case "limpieza":
+      return { ...comun, tipo: "visita", motivo: propio ? p.titulo : "Limpieza dental" };
+    case "otro":
+      return { ...comun, tipo: "observacion", texto: p.titulo };
     case "peso":
     case "medicamento":
       return null;

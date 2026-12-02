@@ -1,4 +1,4 @@
-import { crearCuidado, type CuidadoProgramado } from "./cuidados";
+import type { CuidadoProgramado } from "./cuidados";
 import { sumarDias, sumarMeses, type FechaISO } from "./fechas";
 import type { Mascota } from "./mascota";
 import { registroSchema, type Registro } from "./registros";
@@ -82,17 +82,8 @@ export function crearDemo(hoy: FechaISO): DatosDemo {
     }),
   ];
 
-  const programado = crearCuidado(
-    {
-      mascotaId: luna.id,
-      categoria: "visita",
-      titulo: "Limpieza dental (ejemplo)",
-      fecha: sumarDias(hoy, 10),
-      origen: "demo",
-    },
-    { id: "demo-c1", hoy },
-  );
-  const cuidados = programado.ok ? [programado.cuidado] : [];
+  // Sin cuidados de ejemplo: la agenda de la demostración solo muestra sugerencias orientativas.
+  const cuidados: CuidadoProgramado[] = [];
 
   // Actividad de demostración: separada de los registros reales por origen "demo" y su id.
   const actividades: Registro[] = [
