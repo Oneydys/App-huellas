@@ -1,6 +1,10 @@
 "use client";
 
-import { Footprints } from "lucide-react";
+import { Footprints, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { FormularioRegistro } from "@/components/formulario-registro";
+import { useAvisos } from "@/components/toast";
+import { Hoja } from "@/components/ui/hoja";
 import { ICONOS_ACTIVIDAD } from "@/components/iconos";
 import { SinMascota } from "@/components/sin-mascota";
 import { useRegistroRapido } from "@/components/registro-rapido";
@@ -31,9 +35,34 @@ function IconoActividad({ tipo }: { tipo: TipoActividad }) {
   );
 }
 
+function AccionesActividad({
+  r,
+  alEditar,
+  alBorrar,
+}: {
+  r: RegistroDe<"actividad">;
+  alEditar: () => void;
+  alBorrar: () => void;
+}) {
+  const nombre = `${ETIQUETA_ACTIVIDAD[r.tipoActividad]} de ${r.minutos} min`;
+  return (
+    <div className="flex shrink-0 items-center">
+      <button type="button" aria-label={`Editar ${nombre}`} onClick={alEditar} className="grid size-11 place-items-center rounded-control text-suave-texto">
+        <Pencil aria-hidden className="size-5" />
+      </button>
+      <button type="button" aria-label={`Eliminar ${nombre}`} onClick={alBorrar} className="grid size-11 place-items-center rounded-control text-error">
+        <Trash2 aria-hidden className="size-5" />
+      </button>
+    </div>
+  );
+}
+
 export default function ActividadDiaria() {
-  const { mascota, hoy, registros } = useVistaMascota();
+  const { mascota, hoy, registros, despachar } = useVistaMascota();
   const { abrir } = useRegistroRapido();
+  const { mostrar } = useAvisos();
+  const [editando, setEditando] = useState<RegistroDe<"actividad"> | null>(null);
+  const [borrando, setBorrando] = useState<RegistroDe<"actividad"> | null>(null);
   if (!mascota) return <SinMascota />;
 
   const resumen = actividadDelDia(registros, mascota.id, hoy);
@@ -42,6 +71,16 @@ export default function ActividadDiaria() {
   const historial = historialActividad(registros, mascota.id);
   const deHoy = registros.filter((r): r is RegistroDe<"actividad"> => r.tipo === "actividad" && r.fecha === hoy);
   const sinActividad = historial.length === 0;
+  // Borrar pide confirmación; luego se puede deshacer durante unos segundos.
+  const confirmarBorrado = (r: RegistroDe<"actividad">) => {
+    despachar({ tipo: "registro/eliminar", id: r.id });
+    mostrar(`Eliminamos la actividad de ${ETIQUETA_ACTIVIDAD[r.tipoActividad]}.`, {
+      etiqueta: "Deshacer",
+      alHacer: () => despachar({ tipo: "registro/agregar", registro: r }),
+    });
+    setBorrando(null);
+  };
+  const actividades = registros.filter((r): r is RegistroDe<"actividad"> => r.tipo === "actividad");
 
   return (
     <Escalonado className="flex flex-col gap-6">
@@ -123,6 +162,11 @@ export default function ActividadDiaria() {
                       </span>
                     </div>
                     </div>
+                    <AccionesActividad
+                      r={r}
+                      alEditar={() => setEditando(r)}
+                      alBorrar={() => setBorrando(r)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -134,9 +178,28 @@ export default function ActividadDiaria() {
             <h2 className="text-titulo font-black">Historial de actividades</h2>
             <ul className="flex flex-col gap-2">
               {historial.map((d) => (
-                <li key={d.fecha} className="flex items-center justify-between gap-3 rounded-tarjeta bg-papel p-4 shadow-calida ring-1 ring-linea">
-                  <span className="text-cuerpo font-black">{formatearFecha(d.fecha, "corta")}</span>
-                  <TextoMinutos minutos={d.minutos} distanciaKm={d.distanciaKm} cantidad={d.cantidad} />
+                <li key={d.fecha} className="flex flex-col gap-2 rounded-tarjeta bg-papel p-4 shadow-calida ring-1 ring-linea">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-cuerpo font-black">{formatearFecha(d.fecha, "corta")}</span>
+                    <TextoMinutos minutos={d.minutos} distanciaKm={d.distanciaKm} cantidad={d.cantidad} />
+                  </div>
+                  <ul className="flex flex-col">
+                    {actividades
+                      .filter((r) => r.fecha === d.fecha)
+                      .map((r) => (
+                        <li key={r.id} className="flex items-center justify-between gap-2 border-t border-linea pt-2">
+                          <span className="min-w-0 text-cuerpo font-bold">
+                            {ETIQUETA_ACTIVIDAD[r.tipoActividad]} · {r.minutos} min
+                            {r.distanciaKm !== undefined && ` · ${r.distanciaKm.toLocaleString("es", { maximumFractionDigits: 2 })} km`}
+                          </span>
+                          <AccionesActividad
+                            r={r}
+                            alEditar={() => setEditando(r)}
+                            alBorrar={() => setBorrando(r)}
+                          />
+                        </li>
+                      ))}
+                  </ul>
                 </li>
               ))}
             </ul>
@@ -144,6 +207,20 @@ export default function ActividadDiaria() {
           </div>
         </>
       )}
+      <Hoja abierta={borrando !== null} titulo="¿Borrar esta actividad?" alCerrar={() => setBorrando(null)}>
+        <p className="text-cuerpo text-suave-texto">Se quitará del historial. Puedes deshacerlo durante unos segundos.</p>
+        <div className="mt-6 flex flex-col gap-3">
+          <Boton variante="peligro" onClick={() => borrando && confirmarBorrado(borrando)}>
+            Sí, borrar
+          </Boton>
+          <Boton variante="secundario" onClick={() => setBorrando(null)}>
+            Cancelar
+          </Boton>
+        </div>
+      </Hoja>
+      <Hoja abierta={editando !== null} titulo="Corregir actividad" alCerrar={() => setEditando(null)}>
+        {editando && <FormularioRegistro key={editando.id} editar={editando} enHoja alTerminar={() => setEditando(null)} />}
+      </Hoja>
     </Escalonado>
   );
 }

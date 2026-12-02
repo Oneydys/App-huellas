@@ -4,11 +4,17 @@ import { crearDemo } from "../demo";
 import type { FechaISO } from "../fechas";
 
 /** Acciones que la demostración acepta. Editar y registrar solo afectan a Milo y Toby, y solo viven en memoria. */
-const PERMITIDAS = new Set<Accion["tipo"]>(["mascota/activar", "mascota/editar", "registro/agregar"]);
+const PERMITIDAS = new Set<Accion["tipo"]>(["mascota/activar", "mascota/editar", "registro/agregar", "registro/editar", "registro/eliminar"]);
 
 function esDeDemo(estado: EstadoApp, accion: Accion): boolean {
   if (accion.tipo === "mascota/editar") return estado.mascotas.some((m) => m.id === accion.id && m.origen === "demo");
-  if (accion.tipo === "registro/agregar") return estado.mascotas.some((m) => m.id === accion.registro.mascotaId && m.origen === "demo");
+  if (accion.tipo === "registro/agregar" || accion.tipo === "registro/editar") {
+    return estado.mascotas.some((m) => m.id === accion.registro.mascotaId && m.origen === "demo");
+  }
+  if (accion.tipo === "registro/eliminar") {
+    const registro = estado.registros.find((r) => r.id === accion.id);
+    return registro !== undefined && estado.mascotas.some((m) => m.id === registro.mascotaId && m.origen === "demo");
+  }
   return true;
 }
 
@@ -30,7 +36,15 @@ export function crearAlmacenDemo(hoy: FechaISO) {
     despachar: (accion: Accion): void => {
       if (!PERMITIDAS.has(accion.tipo)) return;
       if (!esDeDemo(actual, accion)) return;
-      const siguiente = reducir(actual, accion);
+      let siguiente = reducir(actual, accion);
+      // Cuando el visitante registra su propia actividad, se quitan las actividades de ejemplo de esa mascota.
+      if (accion.tipo === "registro/agregar" && accion.registro.tipo === "actividad" && accion.registro.origen === "usuario") {
+        const mascotaId = accion.registro.mascotaId;
+        siguiente = {
+          ...siguiente,
+          registros: siguiente.registros.filter((r) => !(r.tipo === "actividad" && r.origen === "demo" && r.mascotaId === mascotaId)),
+        };
+      }
       if (siguiente === actual) return;
       actual = siguiente;
       oyentes.forEach((fn) => fn());

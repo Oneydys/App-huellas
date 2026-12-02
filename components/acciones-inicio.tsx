@@ -22,8 +22,12 @@ export function AccionesInicio() {
   }
 
   if (mascota) {
+    // La demostración de Milo se ve siempre, también cuando ya hay una mascota guardada en este dispositivo.
     return (
       <div className="flex flex-col gap-3">
+        <BotonLink id="cta-demo-milo" data-evento="ver-demostracion" href="/demostracion" variante="secundario">
+          Entra al carnet de Milo
+        </BotonLink>
         <BotonLink id="cta-inicio-arriba" data-evento="inicio-compra" href={destinoContinuar(estado.accesoSimulado, configurado)} className={principal}>
           Continuar con {mascota.nombre}
         </BotonLink>

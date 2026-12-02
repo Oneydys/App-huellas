@@ -3,6 +3,7 @@
 import { Marco } from "@/components/marco";
 import { NavInferior } from "@/components/nav-inferior";
 import { ProveedorRegistroRapido } from "@/components/registro-rapido";
+import { ProveedorAvisos } from "@/components/toast";
 import { Chip } from "@/components/ui/chip";
 import { PLANTILLA } from "@/lib/plantilla";
 import { BotonLink } from "@/components/ui/boton";
@@ -13,6 +14,7 @@ import { BotonLink } from "@/components/ui/boton";
  */
 export function CapaDemostracion({ children }: { children: React.ReactNode }) {
   return (
+    <ProveedorAvisos>
     <ProveedorRegistroRapido>
     <Marco conNav>
       <div className="flex flex-col items-start gap-2 rounded-control bg-hundido p-3">
@@ -28,5 +30,6 @@ export function CapaDemostracion({ children }: { children: React.ReactNode }) {
     </Marco>
     <NavInferior />
     </ProveedorRegistroRapido>
+    </ProveedorAvisos>
   );
 }
