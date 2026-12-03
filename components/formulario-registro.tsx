@@ -127,7 +127,11 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
     e.preventDefault();
     if (!mascota) return;
     if (editar) {
-      const corregido = crearRegistro(armarDatos(tipo, { ...valores, fecha }, mascota.id), { id: editar.id, hoy, especie: mascota.especie });
+      // Al corregir se conserva el origen del registro original (demostración o usuario).
+      const corregido = crearRegistro(
+        { ...armarDatos(tipo, { ...valores, fecha }, mascota.id), origen: editar.origen },
+        { id: editar.id, hoy, especie: mascota.especie },
+      );
       if (!corregido.ok) return setErrores(corregido.errores);
       despachar({ tipo: "registro/editar", registro: corregido.registro });
       setGuardado(corregido.registro);

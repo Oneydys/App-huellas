@@ -79,9 +79,11 @@ export function reducir(estado: EstadoApp, accion: Accion): EstadoApp {
       return { ...estado, registros: [...estado.registros, accion.registro] };
     case "registro/editar": {
       // Solo se corrige un registro existente de la misma mascota; el id y la mascota no cambian.
-      const existe = estado.registros.some((r) => r.id === accion.registro.id && r.mascotaId === accion.registro.mascotaId);
-      if (!existe) return estado;
-      return { ...estado, registros: estado.registros.map((r) => (r.id === accion.registro.id ? accion.registro : r)) };
+      const actual = estado.registros.find((r) => r.id === accion.registro.id && r.mascotaId === accion.registro.mascotaId);
+      if (!actual) return estado;
+      // El origen no se cambia al corregir: un dato de demostración sigue siendo de demostración.
+      const corregido = { ...accion.registro, origen: actual.origen };
+      return { ...estado, registros: estado.registros.map((r) => (r.id === accion.registro.id ? corregido : r)) };
     }
     case "registro/eliminar":
       return { ...estado, registros: estado.registros.filter((r) => r.id !== accion.id) };

@@ -151,3 +151,30 @@ describe("store: reductor", () => {
     expect(reducir(e, { tipo: "estado/reiniciar" })).toEqual(estadoVacio());
   });
 });
+
+describe("store: corrección de registros conserva el origen", () => {
+  it("corregir un registro demo no lo convierte en registro de usuario", () => {
+    const demo = crearDemo(HOY);
+    const original = demo.registros[0];
+    const estado = reducir({ ...estadoVacio(), mascotas: demo.mascotas, registros: demo.registros }, {
+      tipo: "registro/editar",
+      registro: { ...original, origen: "usuario", nombre: "Corregida" } as typeof original,
+    });
+    const corregido = estado.registros.find((r) => r.id === original.id);
+    expect(corregido?.origen).toBe("demo");
+    expect(corregido && "nombre" in corregido ? corregido.nombre : undefined).toBe("Corregida");
+  });
+
+  it("corregir un registro propio sigue siendo de usuario", () => {
+    const m = nueva("m1", "Luna");
+    const r = peso("r1", "m1", 4);
+    const estado = reducir({ ...estadoVacio(), mascotas: [m], registros: [r] }, {
+      tipo: "registro/editar",
+      registro: { ...r, kg: 4.6 } as typeof r,
+    });
+    expect(estado.registros[0].origen).toBe("usuario");
+    const [unico] = estado.registros;
+    expect("kg" in unico ? unico.kg : undefined).toBe(4.6);
+  });
+});
+

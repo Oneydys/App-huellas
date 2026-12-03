@@ -23,10 +23,25 @@ function esDeDemo(estado: EstadoApp, accion: Accion): boolean {
  * y cualquier acción que no sea cambiar de mascota se ignora. Vive solo mientras está abierta la ruta.
  */
 export function crearAlmacenDemo(hoy: FechaISO) {
+  // `actual` guarda todo, incluidos los ejemplos ocultos. Lo que ven las pantallas es `vista`.
   let actual: EstadoApp = { ...reducir(estadoVacio(), { tipo: "demo/cargar", demo: crearDemo(hoy) }), accesoSimulado: true };
+  // Mascotas en las que el tutor ya registró un dato propio: sus ejemplos dejan de mostrarse (no se borran).
+  const ocultos = new Set<string>();
+  const calcularVista = (): EstadoApp => {
+    if (ocultos.size === 0) return actual;
+    const oculto = (origen: string, mascotaId: string) => origen === "demo" && ocultos.has(mascotaId);
+    return {
+      ...actual,
+      registros: actual.registros.filter((r) => !oculto(r.origen, r.mascotaId)),
+      cuidados: actual.cuidados.filter((c) => !oculto(c.origen, c.mascotaId)),
+    };
+  };
+  let vista: EstadoApp = calcularVista();
   const oyentes = new Set<() => void>();
   return {
-    obtener: (): EstadoApp => actual,
+    obtener: (): EstadoApp => vista,
+    /** Todos los datos de demostración, también los ocultos. Solo para pruebas y diagnóstico. */
+    obtenerCompleto: (): EstadoApp => actual,
     suscribir: (fn: () => void): (() => void) => {
       oyentes.add(fn);
       return () => {
@@ -36,18 +51,14 @@ export function crearAlmacenDemo(hoy: FechaISO) {
     despachar: (accion: Accion): void => {
       if (!PERMITIDAS.has(accion.tipo)) return;
       if (!esDeDemo(actual, accion)) return;
-      let siguiente = reducir(actual, accion);
-      // Al registrar un dato real de un tipo, se quitan solo los ejemplos de ese mismo tipo y de esa mascota.
-      // El resto de los ejemplos y los datos de la otra mascota no se tocan.
-      if (accion.tipo === "registro/agregar" && accion.registro.origen === "usuario") {
-        const { mascotaId, tipo } = accion.registro;
-        siguiente = {
-          ...siguiente,
-          registros: siguiente.registros.filter((r) => !(r.origen === "demo" && r.mascotaId === mascotaId && r.tipo === tipo)),
-        };
-      }
+      const siguiente = reducir(actual, accion);
       if (siguiente === actual) return;
+      // Al registrar un dato propio, se ocultan todos los ejemplos de esa mascota. Los de la otra mascota no cambian.
+      if (accion.tipo === "registro/agregar" && accion.registro.origen === "usuario") {
+        ocultos.add(accion.registro.mascotaId);
+      }
       actual = siguiente;
+      vista = calcularVista();
       oyentes.forEach((fn) => fn());
     },
   };
