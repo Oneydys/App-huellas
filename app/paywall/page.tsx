@@ -36,7 +36,7 @@ export default function Paywall() {
       router.push(estado.mascotas.length > 0 ? "/acceso" : "/onboarding");
     } catch {
       // Si el servicio de planes falla, la persona nunca queda atrapada: puede seguir gratis.
-      setError("No pudimos iniciar la prueba. Puedes intentarlo de nuevo o seguir con el plan gratis: tu historial no se pierde.");
+      setError("No pudimos iniciar la prueba. Puedes intentarlo de nuevo o continuar con el plan gratis: tu historial no se pierde.");
       setEnCurso(false);
     }
   }
@@ -183,7 +183,7 @@ export default function Paywall() {
                 disabled={enCurso}
                 onClick={() => elegir("gratis")}
               >
-                Seguir con el plan gratis
+                Continuar con el plan gratis
               </Boton>
             </div>
             <p className="mt-1 text-center text-cuerpo text-suave-texto">{textoGarantia()}</p>

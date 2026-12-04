@@ -3,14 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 // Móvil de 320 px: la app no desborda y el código del carnet queda dentro de su caja.
 test.use({ viewport: { width: 320, height: 568 } });
 
+/** Demostración: la portada abre el carnet de Milo (ruta /demostracion, sin registro ni pago). */
 async function entrarConDemo(page: Page) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Ver con datos de demostración" }).click();
-  await expect(page).toHaveURL(/\/paywall$/);
-  await page.getByRole("button", { name: "Seguir con el plan gratis" }).click();
-  await page.getByLabel("Tu correo").fill("prueba@ejemplo.com");
-  await page.getByRole("button", { name: "Entrar a la app" }).click();
-  await expect(page).toHaveURL(/\/demo$/);
+  await page.getByRole("link", { name: "Entra al carnet de Milo" }).first().click();
+  await expect(page).toHaveURL(/\/demostracion$/);
 }
 
 const anchoDocumento = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
@@ -23,7 +20,7 @@ test("inicio de la app sin desbordes horizontales a 320 px", async ({ page }) =>
 
 test("el código del carnet cabe en su caja a 320 px", async ({ page }) => {
   await entrarConDemo(page);
-  await page.goto("/app/carnet");
+  await page.goto("/demostracion/carnet");
   await expect(page.getByRole("article", { name: /Carnet digital de/ })).toBeVisible();
   const dentro = await page.evaluate(() => {
     const dd = [...document.querySelectorAll("dd")].find((d) => d.textContent?.startsWith("HU-"));
