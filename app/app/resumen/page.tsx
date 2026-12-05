@@ -68,7 +68,7 @@ export default function Resumen() {
         <article aria-label={resumen.titulo} className="documento rounded-tarjeta border border-linea bg-papel p-4">
           {/* Cabecera con el logotipo oficial del proyecto (sin cambios de forma ni color). */}
           <div className="flex items-center justify-between gap-3 pb-3">
-            <Image src="/images/peluvet-logo.png" alt={PLANTILLA.nombreApp} width={51} height={56} className="h-14 w-auto" />
+            <Image src="/images/peluvet-logo.png" alt={PLANTILLA.nombreApp} width={51} height={56} className="documento-logo h-14 w-auto" />
             <p className="shrink-0 text-right text-cuerpo text-suave-texto">{formatearFecha(hoy)}</p>
           </div>
           {/* Portada: la mascota activa con su foto o personaje, igual que en el carnet. */}

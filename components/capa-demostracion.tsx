@@ -22,7 +22,7 @@ export function CapaDemostracion({ children }: { children: React.ReactNode }) {
         <p className="w-full text-cuerpo text-suave-texto" style={{ textWrap: "wrap" }}>{PLANTILLA.textos.avisoDemo}</p>
       </div>
       <div className="mt-4">{children}</div>
-      <div className="mt-6">
+      <div className="no-imprimir mt-6">
         <BotonLink href="/paywall" className="min-h-16!">
           Entra al carnet de mi mascota
         </BotonLink>
