@@ -53,7 +53,7 @@ export default function Resumen() {
   }
 
   return (
-    <Escalonado className="flex flex-col gap-6 pb-32">
+    <Escalonado className="documento-hoja flex flex-col gap-6 pb-32">
       <Aparece className="no-imprimir flex flex-col gap-4">
         <div>
           <p className="text-etiqueta font-black tracking-wider text-suave-texto">RESUMEN PARA EL VETERINARIO</p>

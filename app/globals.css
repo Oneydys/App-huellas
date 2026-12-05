@@ -356,12 +356,19 @@ dd {
   .documento .pb-3 {
     padding-bottom: 4pt !important;
   }
-  /* El contenedor reserva 128 px para los botones de la pantalla, que al imprimir no salen. */
-  .pb-32:has(> div > .documento) {
+  /* El contenedor reserva 128 px para los botones de la pantalla, que al imprimir no salen.
+     Se quita con clases propias y no con :has, que algunos navegadores móviles no soportan:
+     sin este ajuste, ese espacio empujaba el resumen a una segunda hoja en blanco. */
+  .documento-hoja {
     padding-bottom: 0 !important;
   }
-  div.mt-4:has(> .pb-32 > div > .documento) {
+  .demo-contenido {
     margin-top: 0 !important;
+  }
+  /* Alto de la pantalla (dvh) no debe decidir el alto de la hoja al imprimir. */
+  html,
+  body {
+    min-height: 0 !important;
   }
   .documento .documento-logo {
     height: 12mm !important;
