@@ -47,7 +47,7 @@ export function CarnetDigital({ mascota, datos, alCompartir }: { mascota: Mascot
         <button
           type="button"
           onClick={alCompartir}
-          className="absolute right-4 top-12 inline-flex min-h-11 items-center gap-2 rounded-control bg-papel px-4 text-cuerpo font-black text-tinta shadow-calida transition-transform duration-[120ms] active:scale-95"
+          className="absolute right-4 top-12 z-10 inline-flex min-h-11 items-center gap-2 rounded-control bg-papel px-4 text-cuerpo font-black text-tinta shadow-calida transition-transform duration-[120ms] active:scale-95"
         >
           <Share2 aria-hidden className="size-4" />
           Compartir
