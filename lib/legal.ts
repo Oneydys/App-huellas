@@ -18,18 +18,20 @@ export interface DocumentoLegal {
   secciones: SeccionLegal[];
 }
 
-const RESPONSABLE = "MILLION BUSINESS DIGITAL";
-// Correo de contacto de ejemplo. DEBES cambiarlo por un correo tuyo que vayas a usar con la app
-// (también aparece en el aviso de privacidad y en los términos). El gate no bloquea por este dato.
-const CONTACTO = "correo@correo.com";
-// Dato pendiente: domicilio, país y ley aplicable los completa quien compra la plantilla.
-const PAIS = "[COMPLETAR: país]";
+// Pendiente de validación: la entidad responsable de Peluvet aún no está confirmada.
+const RESPONSABLE = "[VERIFICAR: responsable legal de Peluvet]";
+// Pendiente: el correo oficial de soporte de Peluvet se configura antes de publicar.
+// No usar correos personales: lo verán los clientes en privacidad y términos.
+const CONTACTO = "[COMPLETAR: correo oficial de soporte de Peluvet]";
+// País de operación. Sujeto a la revisión de los textos legales con un abogado.
+const PAIS = "Perú";
 
 export const LEGAL = {
   responsable: RESPONSABLE,
   contacto: CONTACTO,
   pais: PAIS,
-  actualizado: "16 de octubre de 2026",
+  // Se completa con la fecha de la versión definitiva de los textos.
+  actualizado: "[COMPLETAR: fecha de la versión definitiva de los textos]",
 };
 
 export const PRIVACIDAD: DocumentoLegal = {

@@ -3,7 +3,7 @@
  * Quien compra la plantilla cambia aquí precios, límites y textos legales/avisos.
  * Cuando conectes cobros reales, pon `modoSimulacion` en false y revisa cada texto
  * marcado como "simulación": ya no serán ciertos.
- * Correo de contacto de ejemplo (correo@correo.com): está en lib/legal.ts y DEBES cambiarlo por uno tuyo.
+ * Correo de contacto oficial de Peluvet, responsable y fecha de los textos legales: pendientes en lib/legal.ts.
  */
 import { LEGAL } from "./legal";
 
