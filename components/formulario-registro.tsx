@@ -43,6 +43,8 @@ function valoresDe(r: Registro): Valores {
       return { ...comun, motivo: r.motivo, lugar: r.lugar ?? "" };
     case "observacion":
       return { fecha: r.fecha, texto: r.texto };
+    case "cuidado":
+      return { ...comun, titulo: r.titulo };
     case "medicamento":
       return { ...comun, nombre: r.nombre, dosis: r.dosis ?? "", fin: r.fin ?? "" };
     case "actividad":
@@ -68,6 +70,8 @@ function armarDatos(tipo: TipoRegistro, v: Valores, mascotaId: string): Record<s
       return { ...comun, motivo: v.motivo, lugar: v.lugar, nota: v.nota };
     case "observacion":
       return { ...comun, texto: v.texto };
+    case "cuidado":
+      return { ...comun, titulo: v.titulo, nota: v.nota };
     case "medicamento":
       return { ...comun, nombre: v.nombre, dosis: v.dosis, fin: v.fin || undefined, nota: v.nota };
     case "actividad":
@@ -218,7 +222,7 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
 
       {!editar && (
       <div role="radiogroup" aria-label="Tipo de registro" className="grid grid-cols-2 gap-2">
-        {TIPOS_REGISTRO.map((t) => {
+        {TIPOS_REGISTRO.filter((t) => t !== "cuidado").map((t) => {
           const activo = t === tipo;
           return (
             <button
@@ -286,6 +290,9 @@ export function FormularioRegistro({ tipo: tipoParam = null, cuidadoId = null, e
             <Campo data-autofocus etiqueta="Motivo de la visita" value={v("motivo")} maxLength={80} placeholder="Ejemplo: control anual" error={errores.motivo} onChange={poner("motivo")} />
             <Campo etiqueta="Clínica o veterinario (opcional)" value={v("lugar")} maxLength={60} error={errores.lugar} onChange={poner("lugar")} />
           </>
+        )}
+        {tipo === "cuidado" && (
+          <Campo data-autofocus etiqueta="Título del cuidado" value={v("titulo")} maxLength={60} error={errores.titulo} onChange={poner("titulo")} />
         )}
         {tipo === "actividad" && (
           <>

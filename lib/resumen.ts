@@ -34,6 +34,7 @@ const SECCIONES: { tipo: TipoRegistro; titulo: string; vacio: string }[] = [
   { tipo: "visita", titulo: "Visitas veterinarias", vacio: "Sin visitas registradas." },
   { tipo: "medicamento", titulo: "Medicamentos y tratamientos", vacio: "Sin medicamentos anotados." },
   { tipo: "peso", titulo: "Peso", vacio: "Sin registros de peso." },
+  { tipo: "cuidado", titulo: "Otros cuidados", vacio: "Sin otros cuidados registrados." },
   { tipo: "observacion", titulo: "Observaciones", vacio: "Sin observaciones registradas." },
 ];
 

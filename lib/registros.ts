@@ -8,6 +8,7 @@ export const TIPOS_REGISTRO = [
   "peso",
   "visita",
   "observacion",
+  "cuidado",
   "medicamento",
   "actividad",
 ] as const;
@@ -61,6 +62,7 @@ export const ETIQUETA_TIPO: Record<TipoRegistro, string> = {
   peso: "Peso",
   visita: "Visita veterinaria",
   observacion: "Observación",
+  cuidado: "Otros cuidados",
   medicamento: "Medicamento",
   actividad: "Actividad",
 };
@@ -122,6 +124,12 @@ export const registroSchema = z.discriminatedUnion("tipo", [
     ...base,
     tipo: z.literal("observacion"),
     texto: texto(280, "Escribe lo que observaste."),
+  }),
+  z.object({
+    ...base,
+    tipo: z.literal("cuidado"),
+    // Cuidado programado por la persona (categoría «Otros cuidados»), con su título y su nota.
+    titulo: texto(60, "Escribe el título del cuidado."),
   }),
   z.object({
     ...base,
@@ -255,6 +263,8 @@ export function tituloRegistro(r: Registro): string {
       return r.motivo;
     case "observacion":
       return "Observación";
+    case "cuidado":
+      return r.titulo;
     case "actividad":
       return ETIQUETA_ACTIVIDAD[r.tipoActividad];
     case "medicamento":
