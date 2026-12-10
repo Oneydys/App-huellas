@@ -123,6 +123,7 @@ function FilaCuidado({
   alHecho: (p: PropuestaCuidado) => void;
   alAnotarPeso: () => void;
 }) {
+  const [confirmandoQuitar, setConfirmandoQuitar] = useState(false);
   const soloLectura = useSoloLectura();
   return (
     <li className="rounded-tarjeta border border-linea bg-papel p-4">
@@ -168,7 +169,7 @@ function FilaCuidado({
         {p.cuidadoId && (
           <button
             type="button"
-            onClick={() => alEliminar(p.cuidadoId as string)}
+            onClick={() => setConfirmandoQuitar(true)}
             className="inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-cuerpo font-black text-error"
           >
             <Trash2 aria-hidden className="size-4" />
@@ -176,6 +177,30 @@ function FilaCuidado({
           </button>
         )}
       </div>
+      )}
+      {p.cuidadoId && (
+        <Hoja
+          abierta={confirmandoQuitar}
+          titulo="¿Quitar este cuidado?"
+          alCerrar={() => setConfirmandoQuitar(false)}
+        >
+          <p className="text-cuerpo text-suave-texto">
+            El cuidado dejará de aparecer en tu agenda. Esta acción no se puede deshacer.
+          </p>
+          <div className="mt-6 flex flex-col gap-3">
+            <Boton
+              onClick={() => {
+                setConfirmandoQuitar(false);
+                alEliminar(p.cuidadoId as string);
+              }}
+            >
+              Sí, quitar
+            </Boton>
+            <Boton variante="secundario" onClick={() => setConfirmandoQuitar(false)}>
+              Conservar cuidado
+            </Boton>
+          </div>
+        </Hoja>
       )}
     </li>
   );
