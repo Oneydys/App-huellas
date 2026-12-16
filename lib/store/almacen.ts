@@ -4,6 +4,8 @@ import { migrarEstado } from "./migraciones";
 
 export const CLAVE_ALMACEN = "huellas:estado";
 export const CLAVE_RESPALDO_CORRUPTO = "huellas:estado:corrupto";
+/** Copia exacta de los datos antes de migrarlos a la versión 2 (ids UUID). Se guarda una sola vez. */
+export const CLAVE_RESPALDO_PREVIO = "huellas:respaldo-previo-v2";
 
 /** Subconjunto de `Storage`: permite probar con una implementación en memoria. */
 export interface AlmacenLike {
@@ -41,6 +43,10 @@ export function cargarEstado(almacen: AlmacenLike): { estado: EstadoApp; resulta
   } catch {
     crudo = undefined;
   }
+  // Antes de cambiar ids a UUID, se guarda una copia exacta una sola vez. Si ya existe, no se toca.
+  // Los datos ilegibles (crudo sin parsear) no entran aquí: los cubre CLAVE_RESPALDO_CORRUPTO.
+  if (crudo !== undefined && versionDe(crudo) < 2) guardarRespaldoPrevio(almacen, texto);
+
   const migrado = migrarEstado(crudo);
   if (migrado.ok) return { estado: sanear(migrado.estado), resultado: "ok" };
 
@@ -51,6 +57,30 @@ export function cargarEstado(almacen: AlmacenLike): { estado: EstadoApp; resulta
     /* sin espacio: seguimos igual */
   }
   return { estado: estadoVacio(), resultado: "recuperado-con-respaldo" };
+}
+
+function versionDe(crudo: unknown): number {
+  if (typeof crudo !== "object" || crudo === null) return 0;
+  const v = (crudo as Record<string, unknown>).version;
+  return typeof v === "number" ? v : 0;
+}
+
+/** Guarda la copia previa solo si no existe ya: una segunda migración no debe pisar la original. */
+function guardarRespaldoPrevio(almacen: AlmacenLike, texto: string): void {
+  try {
+    if (almacen.getItem(CLAVE_RESPALDO_PREVIO) === null) almacen.setItem(CLAVE_RESPALDO_PREVIO, texto);
+  } catch {
+    /* sin espacio: los datos originales siguen en CLAVE_ALMACEN hasta el próximo guardado */
+  }
+}
+
+/** Devuelve la copia previa a la migración v2, si existe, para restaurarla a mano. */
+export function leerRespaldoPrevio(almacen: AlmacenLike): string | null {
+  try {
+    return almacen.getItem(CLAVE_RESPALDO_PREVIO);
+  } catch {
+    return null;
+  }
 }
 
 export function guardarEstado(almacen: AlmacenLike, estado: EstadoApp): boolean {

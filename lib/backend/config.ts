@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Configuración del kit de backend. Todo se activa con variables de entorno.
  * Sin ellas, cada conexión está inactiva y la app sigue en modo demo.

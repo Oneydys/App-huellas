@@ -9,6 +9,7 @@ import type { EstadoApp } from "./estado";
 import { sinDatosDeDemo } from "./selectores";
 import type { Mascota } from "../mascota";
 import type { Accion } from "./reductor";
+import { generarUuid } from "./uuid";
 
 const sinSuscripcion = () => () => {};
 
@@ -37,11 +38,11 @@ export function useHuellas(): Peluvet {
   return { estado, listo, hoy, mascota: mascotaActiva(estado), despachar: accion };
 }
 
-/** Id con UUID completo (122 bits de azar). El código del carnet sale de este id: no debe ser corto. */
+/**
+ * Id nuevo para datos reales: UUID completo (122 bits de azar). El código del carnet sale de este id, así que no debe ser corto.
+ * La sincronización lo guarda en una columna uuid. El prefijo se conserva en la firma por compatibilidad con los llamadores.
+ */
 export function nuevoId(prefijo: string): string {
-  const azar =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join("");
-  return `${prefijo}-${Date.now().toString(36)}-${azar}`;
+  void prefijo;
+  return generarUuid();
 }

@@ -1,3 +1,4 @@
+import "server-only";
 import type { ConfigSupabase } from "./config";
 import type { CompraGuardada, CompraNueva, EstadoCompra, RepositorioCompras } from "./hotmart";
 import type { DepsAcceso } from "./acceso";

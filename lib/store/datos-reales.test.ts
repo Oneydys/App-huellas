@@ -63,7 +63,11 @@ describe("compatibilidad con datos anteriores", () => {
     const r = migrarEstado(viejo);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.estado.registros.map((x) => [x.id, x.origen])).toEqual([["antiguo", "usuario"]]);
+      // Desde la v2 los ids son UUID: el id cambia, pero el origen y la referencia a la mascota se conservan.
+      const [registro] = r.estado.registros;
+      expect(registro.origen).toBe("usuario");
+      expect(registro.id).not.toBe("antiguo");
+      expect(registro.mascotaId).toBe(r.estado.mascotas[0].id);
       expect(sinDatosDeDemo(r.estado).registros).toHaveLength(1);
     }
   });

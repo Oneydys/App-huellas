@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Decisión de acceso a /app. La usa proxy.ts. Lógica pura con dependencias inyectadas.
  *

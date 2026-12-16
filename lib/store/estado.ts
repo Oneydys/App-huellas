@@ -3,7 +3,8 @@ import { cuidadoSchema } from "../cuidados";
 import { fechaISOSchema, mascotaSchema } from "../mascota";
 import { registroSchema } from "../registros";
 
-export const VERSION_ESTADO = 1;
+/** v2: los ids de datos reales son UUID (los exige la sincronización). Ver migraciones.ts. */
+export const VERSION_ESTADO = 2;
 
 export const PLANES = ["gratis", "prueba-simulada"] as const;
 export type Plan = (typeof PLANES)[number];

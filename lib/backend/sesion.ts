@@ -1,3 +1,4 @@
+import "server-only";
 import { COOKIE_SESION } from "./acceso";
 import type { ConfigSupabase } from "./config";
 

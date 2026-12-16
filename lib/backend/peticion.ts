@@ -1,3 +1,4 @@
+import "server-only";
 /**
  * Protección contra peticiones de otros sitios (CSRF) para las rutas que cambian el acceso.
  * Dos reglas: el cuerpo debe ser JSON y el encabezado Origin debe ser el de esta misma app.
