@@ -29,9 +29,16 @@ Estado: criterio de diseño. La sincronización del cliente todavía no está im
 - `authenticated`: solo SELECT en `mascotas`, `registros` y `cuidados`, por RLS. Sin INSERT, UPDATE ni DELETE, de tabla ni por columna.
 - Políticas: solo de lectura (`mascotas_leer`, `registros_leer`, `cuidados_leer`). Se elimina `mascotas_propias` (ALL) y no se crean políticas de escritura.
 - Única función de escritura: `marcar_mascota_eliminada` (SECURITY DEFINER, `search_path = public, pg_temp`, EXECUTE solo para `authenticated`).
-- `service_role` conserva sus privilegios sin cambios y no se usa en la app para sincronizar.
+- `service_role` con mínimo privilegio sobre `mascotas`, `registros` y `cuidados`: en `mascotas` pierde DELETE, TRUNCATE, REFERENCES y TRIGGER (conserva SELECT, INSERT y UPDATE); en `registros` y `cuidados`, solo SELECT e INSERT. Lo usan el servidor y las pruebas de integración para sembrar datos y actualizar `version`. No se usa en la app para sincronizar. `compras` y `accesos` no cambian en esta migración.
+- La migración va entre `begin` y `commit`. Si una sentencia falla, no queda nada aplicado.
 
-Verificado en una base PostgreSQL local desechable (`supabase/pruebas/0003-permisos.sql`, 41 casos).
+Verificado en una base PostgreSQL local desechable (`supabase/pruebas/0003-permisos.sql`).
+
+## Estado de la 0004 (no aplicada)
+
+- Revoca EXECUTE de `crear_acceso_gratis` a `public`, `anon` y `authenticated`. No modifica 0001 ni 0002. En peluvet-desarrollo el resultado ya es el mismo; la migración deja el archivo igual que la base.
+- El trigger `crear_acceso_gratis_al_registrar` sigue funcionando: PostgreSQL comprueba EXECUTE al crear el trigger, no al dispararlo (`supabase/pruebas/0004-acceso-gratis.sql`).
+- `service_role` conserva EXECUTE; retirarlo sería una decisión aparte.
 
 ## Pendiente de implementar con la sincronización
 

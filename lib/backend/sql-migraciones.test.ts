@@ -142,9 +142,10 @@ describe("0003: marcar_mascota_eliminada es la excepción autorizada", () => {
     for (const u of updates) expect(u).toContain("v_usuario");
   });
 
-  it("EXECUTE: revocado a public y anon, concedido solo a authenticated", () => {
-    expect(sinComentarios).toMatch(/revoke all on function public\.marcar_mascota_eliminada\(uuid\) from public, anon/);
+  it("EXECUTE: revocado a public, anon y service_role, concedido solo a authenticated", () => {
+    expect(sinComentarios).toMatch(/revoke all on function public\.marcar_mascota_eliminada\(uuid\) from public, anon, service_role/);
     expect(sinComentarios).toMatch(/grant execute on function public\.marcar_mascota_eliminada\(uuid\) to authenticated/);
+    expect(sinComentarios).not.toMatch(/grant[^;]*marcar_mascota_eliminada[^;]*to[^;]*service_role/);
   });
 });
 
@@ -156,13 +157,66 @@ describe("0003: integridad", () => {
   });
 
   it("no hay ninguna sentencia de borrado físico de datos", () => {
-    expect(sinComentarios).not.toMatch(/\bdelete from\b/);
-    expect(sinComentarios).not.toMatch(/\btruncate\b/);
-    expect(sinComentarios).not.toMatch(/\bdrop table\b/);
-    expect(sinComentarios).not.toMatch(/\bdrop column\b/);
+    // TRUNCATE aparece solo dentro de un REVOKE (mínimo privilegio para service_role), nunca como sentencia.
+    const sinRevokes = sinComentarios.replace(/revoke[^;]*;/g, "");
+    expect(sinRevokes).not.toMatch(/\bdelete from\b/);
+    expect(sinRevokes).not.toMatch(/\btruncate\b/);
+    expect(sinRevokes).not.toMatch(/\bdrop table\b/);
+    expect(sinRevokes).not.toMatch(/\bdrop column\b/);
   });
 
   it("los JSONB tienen tamaño y tipo acotados", () => {
     expect(sinComentarios).toMatch(/jsonb_typeof\(datos\) = 'object' and pg_column_size\(datos\) <= 8192/g);
+  });
+});
+
+describe("0003: transacción y service_role con mínimo privilegio", () => {
+  it("toda la migración va entre begin y commit, y commit es la última sentencia", () => {
+    const sentencias = sinComentarios.split(";").map((s) => s.trim()).filter(Boolean);
+    expect(sentencias[0]).toBe("begin");
+    expect(sentencias[sentencias.length - 1]).toBe("commit");
+  });
+
+  it("service_role pierde DELETE, TRUNCATE, REFERENCES y TRIGGER sobre mascotas", () => {
+    expect(sinComentarios).toMatch(/revoke delete, truncate, references, trigger on public\.mascotas from service_role/);
+  });
+
+  it("registros y cuidados: service_role solo puede SELECT e INSERT", () => {
+    expect(sinComentarios).toMatch(/revoke all on public\.registros, public\.cuidados from service_role/);
+    expect(sinComentarios).toMatch(/grant select, insert on public\.registros, public\.cuidados to service_role/);
+  });
+
+  it("ninguna concesión a service_role incluye UPDATE, DELETE, TRUNCATE, REFERENCES ni TRIGGER", () => {
+    const concesiones = [...sinComentarios.matchAll(/grant[^;]*to service_role/g)].map((m) => m[0]);
+    for (const c of concesiones) expect(c).not.toMatch(/\b(update|delete|truncate|references|trigger)\b/);
+  });
+});
+
+describe("0004: retirar EXECUTE de crear_acceso_gratis", () => {
+  const m0004 = leer("0004_permisos_acceso_gratis.sql");
+  const sin0004 = m0004
+    .split("\n")
+    .map((l) => l.replace(/--.*$/, ""))
+    .join("\n")
+    .toLowerCase();
+
+  it("revoca EXECUTE a public, anon y authenticated, y solo eso", () => {
+    expect(sin0004).toMatch(/revoke execute on function public\.crear_acceso_gratis\(\) from public, anon, authenticated;/);
+    expect(sin0004).not.toMatch(/\bgrant\b/);
+  });
+
+  it("no crea, reemplaza ni borra triggers, tablas ni funciones", () => {
+    expect(sin0004).not.toMatch(/\b(create|drop|alter)\b/);
+  });
+
+  it("va entre begin y commit", () => {
+    const sentencias = sin0004.split(";").map((s) => s.trim()).filter(Boolean);
+    expect(sentencias[0]).toBe("begin");
+    expect(sentencias[sentencias.length - 1]).toBe("commit");
+  });
+
+  it("la migración nueva no modifica 0001 ni 0002 (sus huellas se comprueban arriba)", () => {
+    expect(m0004).not.toContain("0001_nucleo");
+    expect(sha256(leer("0002_acceso_gratis.sql"))).toBe("5c655899f311cbefc0d7b1d2010ddbb13a7fb3e15f2450ce08414d281897ce56");
   });
 });

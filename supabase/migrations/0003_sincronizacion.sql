@@ -5,13 +5,19 @@
 --   * authenticated LEE sus filas por RLS (SELECT). No INSERT, no UPDATE, no DELETE, ni de tabla ni por columna.
 --   * Las escrituras de sincronización serán funciones SECURITY DEFINER que comprueban auth.uid() y la propiedad.
 --     Esta migración solo incluye marcar_mascota_eliminada (borrado lógico en cascada, ya aprobado).
---   * service_role conserva sus privilegios. Solo lo usa el servidor que lo necesita (webhook de Hotmart).
+--   * service_role reduce sus privilegios sobre mascotas, registros y cuidados al mínimo que usan el servidor
+--     y las pruebas de integración (sección 7). No toca compras ni accesos.
 --
 -- Reglas:
 --   * No borra filas ni datos existentes. Solo añade columnas, restricciones, índices y tablas nuevas.
---   * No cambia 0001 ni 0002. No vuelve a conceder TRUNCATE, REFERENCES ni TRIGGER.
---   * No crea triggers. No modifica crear_acceso_gratis ni sus permisos.
+--   * No cambia 0001 ni 0002. No concede TRUNCATE, REFERENCES ni TRIGGER a nadie.
+--   * No crea triggers. No modifica crear_acceso_gratis ni sus permisos (eso va en 0004).
 --   * Borrado lógico: eliminada_en marca la fila; la eliminación física queda para una purga aparte.
+--   * Transacción: toda la migración va entre BEGIN y COMMIT. Si una sentencia falla, no queda nada aplicado.
+--     Con un ejecutor que ya abre transacción, BEGIN solo emite un aviso y COMMIT cierra esa misma transacción,
+--     que es la última sentencia del archivo.
+
+begin;
 
 -- 1. Mascotas: campos nuevos de sincronización y del carnet.
 alter table public.mascotas
@@ -34,6 +40,11 @@ alter table public.mascotas
 -- 2. Mascotas: el cliente solo lee. Se retiran INSERT, UPDATE y DELETE, de tabla y por columna.
 -- Se sustituye la política mascotas_propias (ALL) por una política exclusiva de SELECT.
 revoke insert, update, delete on public.mascotas from authenticated;
+-- TRUNCATE no pasa por RLS: sin esta revocación, authenticated podría vaciar mascotas.
+-- En una base reconstruida desde las migraciones, las ACL por defecto de Supabase concederían estos privilegios.
+-- anon no debe tener ningún privilegio sobre mascotas.
+revoke truncate, references, trigger on public.mascotas from authenticated;
+revoke all on public.mascotas from anon;
 revoke insert (id, user_id, nombre, especie, raza, nacimiento, nacimiento_aproximado, personaje, sexo, dije, objetivo_minutos)
   on public.mascotas from authenticated;
 revoke update (nombre, especie, raza, nacimiento, nacimiento_aproximado, personaje, sexo, dije, objetivo_minutos)
@@ -136,5 +147,16 @@ begin
 end;
 $$;
 
-revoke all on function public.marcar_mascota_eliminada(uuid) from public, anon;
+revoke all on function public.marcar_mascota_eliminada(uuid) from public, anon, service_role;
 grant execute on function public.marcar_mascota_eliminada(uuid) to authenticated;
+
+-- 7. service_role: mínimo privilegio.
+-- Las tablas nuevas reciben por defecto ALL para service_role. Aquí se reduce a lo que usan el servidor
+-- y las pruebas de integración: leer (SELECT, también para RETURNING), insertar y, en mascotas, actualizar
+-- version. Sin DELETE, TRUNCATE, REFERENCES ni TRIGGER. El borrado físico queda para una purga aparte.
+revoke all on public.registros, public.cuidados from service_role;
+grant select, insert on public.registros, public.cuidados to service_role;
+
+revoke delete, truncate, references, trigger on public.mascotas from service_role;
+
+commit;

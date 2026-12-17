@@ -8,6 +8,10 @@
 -- La única escritura autorizada es marcar_mascota_eliminada (SECURITY DEFINER).
 
 \set ON_ERROR_STOP 1
+\if :{?confirmar_entorno_local}
+\else
+  do $$ begin raise exception 'ABORTADO: solo en PostgreSQL local desechable, con entorno-local.sql (falta -v confirmar_entorno_local=1).'; end $$;
+\endif
 begin;
 
 -- Dos cuentas de prueba y datos de A (creados como dueño de la base, sin RLS).
@@ -117,6 +121,39 @@ insert into public.mascotas (id, user_id, nombre, especie, nacimiento, personaje
 select pg_temp.caso('service_role actualiza version (mecanismo del servidor)', 'ok:1',
   pg_temp.intento('service_role', null, $q$update public.mascotas set version = version + 1 where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'$q$));
 
+-- Mínimo privilegio de service_role: solo lo que usan el servidor y las pruebas de integración.
+select pg_temp.caso('service_role no puede borrar mascotas', 'error:42501',
+  pg_temp.intento('service_role', null, $q$delete from public.mascotas where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'$q$));
+select pg_temp.caso('service_role no puede actualizar registros', 'error:42501',
+  pg_temp.intento('service_role', null, $q$update public.registros set version = version + 1 where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$));
+select pg_temp.caso('service_role puede insertar registros (siembra de pruebas)', 'ok:1',
+  pg_temp.intento('service_role', null, $q$insert into public.registros (id, user_id, mascota_id, tipo, fecha, datos) values ('ffffffff-ffff-4fff-8fff-ffffffffffff', '22222222-2222-4222-8222-222222222222', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'peso', '2024-04-01', '{"kg": 3}')$q$));
+select pg_temp.caso('service_role no puede borrar cuidados', 'error:42501',
+  pg_temp.intento('service_role', null, $q$delete from public.cuidados where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'$q$));
+select pg_temp.caso('service_role no tiene TRUNCATE en mascotas, registros ni cuidados', '0',
+  (select count(*)::text from (values ('public.mascotas'), ('public.registros'), ('public.cuidados')) t(tab)
+    where has_table_privilege('service_role', tab, 'TRUNCATE')));
+select pg_temp.caso('service_role no tiene REFERENCES ni TRIGGER en mascotas', '0',
+  (select count(*)::text from (values ('REFERENCES'), ('TRIGGER')) p(priv)
+    where has_table_privilege('service_role', 'public.mascotas', priv)));
+select pg_temp.caso('service_role no tiene DELETE en mascotas, registros ni cuidados', '0',
+  (select count(*)::text from (values ('public.mascotas'), ('public.registros'), ('public.cuidados')) t(tab)
+    where has_table_privilege('service_role', tab, 'DELETE')));
+-- service_role no ejecuta la función de borrado: el servidor no la usa.
+select pg_temp.caso('service_role no puede ejecutar la función de borrado (catálogo)', 'false',
+  has_function_privilege('service_role', 'public.marcar_mascota_eliminada(uuid)', 'EXECUTE')::text);
+select pg_temp.caso('service_role no puede ejecutar la función de borrado (llamada)', 'error:42501',
+  pg_temp.intento('service_role', null, $q$select public.marcar_mascota_eliminada('cccccccc-cccc-4ccc-8ccc-cccccccccccc')$q$));
+-- service_role conserva SELECT e INSERT sobre mascotas (siembra y lectura de las pruebas de integración).
+select pg_temp.caso('service_role lee mascotas (SELECT)', 'ok:1',
+  pg_temp.intento('service_role', null, $q$select id from public.mascotas where id = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'$q$));
+select pg_temp.caso('service_role inserta mascotas (INSERT)', 'ok:1',
+  pg_temp.intento('service_role', null, $q$insert into public.mascotas (id, user_id, nombre, especie, nacimiento, personaje) values ('99999999-9999-4999-8999-999999999999', '22222222-2222-4222-8222-222222222222', 'Siembra', 'gato', '2021-01-01', 'persa')$q$));
+select pg_temp.caso('service_role conserva SELECT en mascotas (catálogo)', 'true',
+  has_table_privilege('service_role', 'public.mascotas', 'SELECT')::text);
+select pg_temp.caso('service_role conserva INSERT en mascotas (catálogo)', 'true',
+  has_table_privilege('service_role', 'public.mascotas', 'INSERT')::text);
+
 -- Catálogo: no queda ningún permiso ni política que permita escribir a authenticated.
 select pg_temp.caso('authenticated no tiene privilegios de escritura de tabla en mascotas, registros ni cuidados', '0',
   (select count(*)::text from information_schema.role_table_grants
@@ -146,9 +183,15 @@ select pg_temp.caso('authenticated sí puede ejecutar la función', 'true',
 select pg_temp.caso('service_role conserva UPDATE sobre mascotas', 'true',
   has_table_privilege('service_role', 'public.mascotas', 'UPDATE')::text);
 
--- Permisos que no deben cambiar (0002 y triggers).
-select pg_temp.caso('crear_acceso_gratis sigue sin EXECUTE para authenticated', 'false',
-  has_function_privilege('authenticated', 'public.crear_acceso_gratis()', 'EXECUTE')::text);
+-- anon no tiene ningún privilegio sobre las tablas de sincronización (TRUNCATE no pasa por RLS).
+select pg_temp.caso('anon no tiene privilegios sobre mascotas, registros ni cuidados', '0',
+  (select count(*)::text from (values ('public.mascotas'), ('public.registros'), ('public.cuidados')) t(tab), (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
+    where has_table_privilege('anon', tab, priv)));
+-- Ni authenticated ni service_role pueden vaciar la tabla (TRUNCATE no pasa por RLS).
+select pg_temp.caso('ningún cliente ni service_role puede TRUNCATE mascotas', '0',
+  (select count(*)::text from (values ('anon'), ('authenticated'), ('service_role')) r(rol)
+    where has_table_privilege(r.rol, 'public.mascotas', 'TRUNCATE')));
+-- La protección de crear_acceso_gratis se comprueba en supabase/pruebas/0004-acceso-gratis.sql.
 select pg_temp.caso('mascotas no tiene triggers propios', '0',
   (select count(*)::text from pg_trigger where tgrelid = 'public.mascotas'::regclass and not tgisinternal));
 
