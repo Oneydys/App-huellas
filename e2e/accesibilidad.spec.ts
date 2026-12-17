@@ -44,7 +44,7 @@ async function entrarAppGratis(page: Page) {
   await page.getByRole("button", { name: "Continuar con el plan gratis" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
-  await page.getByRole("button", { name: /Gato mestizo/ }).click();
+  await page.getByRole("button", { name: /Milo/ }).click();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.getByLabel("Nombre de tu mascota").fill("Michi");
   await page.getByRole("button", { name: "Continuar con Michi" }).click();

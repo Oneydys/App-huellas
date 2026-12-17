@@ -22,6 +22,7 @@ export const ICONOS_TIPO: Record<TipoRegistro, LucideIcon> = {
   peso: Scale,
   visita: Stethoscope,
   observacion: NotebookPen,
+  cuidado: Sparkles,
   medicamento: Pill,
   actividad: Volleyball,
 };

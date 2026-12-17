@@ -32,7 +32,7 @@ async function crearCarnetGratis(page: Page) {
   await page.getByRole("button", { name: "Continuar con el plan gratis" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
-  await page.getByRole("button", { name: /Gato mestizo/ }).click();
+  await page.getByRole("button", { name: /Milo/ }).click();
   await page.getByRole("button", { name: "Continuar", exact: true }).click(); // personaje (promesa y especie)
 
   await page.getByLabel("Nombre de tu mascota").fill("Michi");
@@ -171,7 +171,7 @@ test("el onboarding muestra el carnet listo tras el nombre, responde dudas y lle
   await page.getByRole("button", { name: "Continuar con el plan gratis" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
 
-  await page.getByRole("button", { name: /Gato mestizo/ }).click();
+  await page.getByRole("button", { name: /Milo/ }).click();
   await page.getByRole("button", { name: "Continuar", exact: true }).click(); // personaje (promesa y especie)
 
   await page.getByLabel("Nombre de tu mascota").fill("Michi");

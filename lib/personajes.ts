@@ -20,7 +20,7 @@ export const PERSONAJES: readonly Personaje[] = [
   {
     id: "europeo",
     especie: "gato",
-    nombre: "Gato mestizo",
+    nombre: "Milo",
     imagen: "/images/personajes/photo-europeo.webp",
     dije: "Huella turquesa",
     alt: "Gato gris y blanco con collar turquesa y dije de huella turquesa",
@@ -57,7 +57,7 @@ export const PERSONAJES: readonly Personaje[] = [
     // PROVISIONAL: foto de Toby de la demostración. Sustituir por la imagen definitiva de Toby (bandana turquesa y placa naranja).
     id: "toby",
     especie: "perro",
-    nombre: "Perro Toby",
+    nombre: "Toby",
     imagen: "/images/personajes/toby-provisional.webp",
     dije: "Pendiente de confirmar",
     alt: "Perro golden retriever, imagen provisional de Toby",

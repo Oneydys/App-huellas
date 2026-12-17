@@ -39,7 +39,7 @@ export function crearDemo(hoy: FechaISO): DatosDemo {
     foto: FOTO_DEMO_TOBY,
     dije: "Huellita dorada",
     especie: "perro",
-    personaje: "beagle",
+    personaje: "toby",
     nacimiento: sumarMeses(hoy, -24),
     nacimientoAproximado: true,
     raza: "Golden Retriever",

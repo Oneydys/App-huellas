@@ -29,7 +29,7 @@ Peluvet es una **app web de demostración y adaptable**, hecha con Next.js, para
 | ¿Cuál es su raza y dónde vive? | Raza (opcional) para el carnet; país para el calendario | Raza y país |
 | ¿Cuánto pesa y qué cuidar primero? | Peso (opcional) y cuidado que quiere ver primero | Peso y prioridad |
 | Próximo cuidado y «¿Tienes dudas?» | Muestra el primer cuidado con sus datos y responde tres dudas: si es seguro, si tiene tiempo y si no le sirve | Nada |
-| Planes | Oferta con el valor ya visto. «Seguir con el plan gratis» siempre está disponible | Plan elegido (simulado) |
+| Planes | Oferta con el valor ya visto. «Continuar con el plan gratis» siempre está disponible | Plan elegido (simulado) |
 | Acceso | Pide solo el correo para entrar. Aquí no se envía ningún correo | Correo, solo en el navegador |
 
 Cada pantalla tiene botón de volver. La raza y el peso se pueden dejar en blanco. El nombre, la especie, la edad aproximada y el país son obligatorios porque el calendario los usa.
@@ -83,8 +83,11 @@ Los precios vienen como **sugeridos**: revísalos con tus clientes antes de publ
 
 ## Datos que debes cambiar antes de vender
 
-- **Titular:** `MILLION BUSINESS DIGITAL` en `lib/legal.ts`. Completa el país y la ley aplicable (`[COMPLETAR: país]`) con tus datos.
-- **Correo de contacto:** `correo@correo.com` es un **ejemplo**. DEBES cambiarlo por un correo tuyo que vayas a usar con la app (`lib/legal.ts`).
+- **Responsable legal:** `[VERIFICAR: responsable legal de Peluvet]` en `lib/legal.ts`. Pendiente de validación: indica la entidad que figurará en los textos legales.
+- **País:** `Perú` en `lib/legal.ts`, como país de operación. Sujeto a la revisión de los textos con tu asesor.
+- **Correo de contacto:** `[COMPLETAR: correo oficial de soporte de Peluvet]` en `lib/legal.ts`. Pendiente: usa el correo oficial de soporte, no un correo personal, porque lo verán los clientes.
+- **Dominio público:** `[COMPLETAR: dominio del sitio…]` en `urlSitio` (`lib/plantilla.ts`). Pendiente: no hay dirección asignada.
+- **Fecha de actualización de los textos legales:** `[COMPLETAR: fecha de la versión definitiva de los textos]` en `lib/legal.ts`. Pendiente: se completa al publicar la versión definitiva.
 - **Prueba:** `diasPrueba` en `lib/plantilla.ts` (hoy 7 días, ya configurados). Antes de vender, confírmala en Hotmart con estos días, cambia el número o quita la prueba (0) si tu oferta no la incluye. Con 0, la portada y el paywall ocultan la prueba y su botón.
 - **Garantía:** `garantia.garantiaDias` en `lib/plantilla.ts` viene en 15 días y se muestra en la portada y el paywall. Si cambias el plazo en Hotmart, cambia también ese valor.
 
@@ -232,8 +235,9 @@ El nombre de la cabecera del token y la forma del evento deben confirmarse en la
 - [ ] Recorrido completo probado en celular (375 px) y en escritorio.
 - [ ] Datos de demostración quitados o claramente rotulados.
 - [ ] Ninguna promesa en pantalla que la app no cumpla.
-- [ ] Textos legales revisados con tu asesor y marcas `[COMPLETAR]` reemplazadas (`lib/legal.ts`).
-- [ ] Correo de contacto `correo@correo.com` cambiado por uno tuyo (`lib/legal.ts`).
+- [ ] Textos legales revisados con tu asesor y marcas `[COMPLETAR]` y `[VERIFICAR]` reemplazadas (`lib/legal.ts`).
+- [ ] Responsable legal confirmado (`lib/legal.ts`).
+- [ ] Correo oficial de soporte configurado (`lib/legal.ts`).
 - [ ] Precios, prueba de 7 días y garantía de 15 días confirmados en Hotmart (`lib/plantilla.ts`).
 - [ ] Si usas el píxel de Meta: eventos `ViewContent` e `InitiateCheckout` comprobados con su herramienta de prueba.
 - [ ] Dominio público configurado (`urlSitio` en `lib/plantilla.ts`). Sin él, el QR del carnet solo se lee en tu red.

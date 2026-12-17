@@ -23,7 +23,8 @@ export function datosDeHechoRapido(
     case "limpieza":
       return { ...comun, tipo: "visita", motivo: propio ? p.titulo : "Limpieza dental" };
     case "otro":
-      return { ...comun, tipo: "observacion", texto: p.titulo };
+      // Cuidado propio: conserva su título y la nota que escribió la persona; no es una observación.
+      return { mascotaId, fecha: hoy, tipo: "cuidado", titulo: p.titulo, nota: p.detalle || undefined };
     case "peso":
     case "medicamento":
       return null;

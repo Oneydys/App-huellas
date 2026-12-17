@@ -146,7 +146,7 @@ async function main() {
       await app.goto(`${ORIGEN}/`);
       await app.getByRole("button", { name: "Ver con datos de demostración" }).click();
       await app.waitForURL(/\/paywall$/);
-      await app.getByRole("button", { name: "Seguir con el plan gratis" }).click();
+      await app.getByRole("button", { name: "Continuar con el plan gratis" }).click();
       await app.getByLabel("Tu correo").fill("prueba@ejemplo.com");
       await app.getByRole("button", { name: "Entrar a la app" }).click();
       await app.waitForURL(/\/app$/);
