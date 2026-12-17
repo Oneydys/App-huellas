@@ -128,6 +128,10 @@ select pg_temp.caso('service_role no puede actualizar registros', 'error:42501',
   pg_temp.intento('service_role', null, $q$update public.registros set version = version + 1 where id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd'$q$));
 select pg_temp.caso('service_role puede insertar registros (siembra de pruebas)', 'ok:1',
   pg_temp.intento('service_role', null, $q$insert into public.registros (id, user_id, mascota_id, tipo, fecha, datos) values ('ffffffff-ffff-4fff-8fff-ffffffffffff', '22222222-2222-4222-8222-222222222222', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'peso', '2024-04-01', '{"kg": 3}')$q$));
+select pg_temp.caso('service_role puede insertar un registro de tipo cuidado', 'ok:1',
+  pg_temp.intento('service_role', null, $q$insert into public.registros (id, user_id, mascota_id, tipo, fecha, datos) values ('99999999-9999-4999-8999-999999999101', '22222222-2222-4222-8222-222222222222', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'cuidado', '2024-04-02', '{"titulo": "Cepillado", "nota": "Semanal"}')$q$));
+select pg_temp.caso('un tipo de registro fuera de la lista se rechaza (23514)', 'error:23514',
+  pg_temp.intento('service_role', null, $q$insert into public.registros (id, user_id, mascota_id, tipo, fecha, datos) values ('99999999-9999-4999-8999-999999999102', '22222222-2222-4222-8222-222222222222', 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'otro', '2024-04-02', '{}')$q$));
 select pg_temp.caso('service_role no puede borrar cuidados', 'error:42501',
   pg_temp.intento('service_role', null, $q$delete from public.cuidados where id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'$q$));
 select pg_temp.caso('service_role no tiene TRUNCATE en mascotas, registros ni cuidados', '0',

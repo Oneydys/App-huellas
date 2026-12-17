@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { IDS_PERSONAJE } from "../personajes";
+import { TIPOS_REGISTRO } from "../registros";
 
 /**
  * Pruebas estáticas de las migraciones SQL. No se conectan a Supabase: leen los archivos.
@@ -40,6 +41,18 @@ describe("0003: IDS_PERSONAJE coincide con la restricción SQL", () => {
       .map((s) => s.trim().replace(/'/g, ""))
       .sort();
     expect(enSql).toEqual([...IDS_PERSONAJE].sort());
+  });
+});
+
+describe("0003: registros.tipo acepta exactamente los tipos de la aplicación", () => {
+  it("el CHECK de registros.tipo coincide con TIPOS_REGISTRO", () => {
+    const coincidencia = sinComentarios.match(/tipo text not null check \(tipo in \(([^)]*)\)\)/);
+    expect(coincidencia).not.toBeNull();
+    const enSql = (coincidencia?.[1] ?? "")
+      .split(",")
+      .map((s) => s.trim().replace(/'/g, ""))
+      .sort();
+    expect(enSql).toEqual([...TIPOS_REGISTRO].sort());
   });
 });
 

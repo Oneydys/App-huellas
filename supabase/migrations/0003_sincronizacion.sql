@@ -61,7 +61,7 @@ create table public.registros (
   id uuid primary key,
   user_id uuid not null references auth.users (id) on delete cascade,
   mascota_id uuid not null,
-  tipo text not null check (tipo in ('vacuna', 'desparasitacion', 'peso', 'visita', 'observacion', 'medicamento', 'actividad')),
+  tipo text not null check (tipo in ('vacuna', 'desparasitacion', 'peso', 'visita', 'observacion', 'cuidado', 'medicamento', 'actividad')),
   fecha date not null,
   datos jsonb not null default '{}'::jsonb
     check (jsonb_typeof(datos) = 'object' and pg_column_size(datos) <= 8192),
