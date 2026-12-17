@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { IDS_PERSONAJE } from "../personajes";
@@ -218,5 +218,70 @@ describe("0004: retirar EXECUTE de crear_acceso_gratis", () => {
   it("la migración nueva no modifica 0001 ni 0002 (sus huellas se comprueban arriba)", () => {
     expect(m0004).not.toContain("0001_nucleo");
     expect(sha256(leer("0002_acceso_gratis.sql"))).toBe("5c655899f311cbefc0d7b1d2010ddbb13a7fb3e15f2450ce08414d281897ce56");
+  });
+});
+
+const sinComentariosDe = (texto: string) =>
+  texto
+    .split("\n")
+    .map((l) => l.replace(/--.*$/, ""))
+    .join("\n")
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+describe("0005: privilegios por defecto mínimos para objetos nuevos de public", () => {
+  const m0005 = sinComentariosDe(leer("0005_privilegios_por_defecto.sql"));
+
+  it("revoca los defaults de TABLAS a PUBLIC, anon, authenticated y service_role, creados por postgres", () => {
+    expect(m0005).toMatch(/alter default privileges for role postgres in schema public revoke all on tables from public, anon, authenticated, service_role;/);
+  });
+
+  it("revoca los defaults de SECUENCIAS a PUBLIC, anon, authenticated y service_role, creados por postgres", () => {
+    expect(m0005).toMatch(/alter default privileges for role postgres in schema public revoke all on sequences from public, anon, authenticated, service_role;/);
+  });
+
+  it("solo contiene esas dos sentencias de defaults (no toca funciones ni supabase_admin)", () => {
+    const defaults = [...m0005.matchAll(/alter default privileges[^;]*;/g)].map((m) => m[0]);
+    expect(defaults).toHaveLength(2);
+    expect(m0005).not.toMatch(/on functions/);
+    expect(m0005).not.toContain("supabase_admin");
+  });
+
+  it("no concede ningún privilegio ni crea, reemplaza o borra objetos", () => {
+    expect(m0005).not.toMatch(/\bgrant\b/);
+    expect(m0005).not.toMatch(/\b(create|drop|alter table|alter function|alter schema)\b/);
+  });
+
+  it("va entre begin y commit", () => {
+    const sentencias = m0005.split(";").map((s) => s.trim()).filter(Boolean);
+    expect(sentencias[0]).toBe("begin");
+    expect(sentencias[sentencias.length - 1]).toBe("commit");
+  });
+
+  it("es posterior a 0004 y no modifica 0001-0004 (sus huellas se comprueban arriba)", () => {
+    const nombres = readdirSync(DIR).filter((n) => /^\d{4}_.*\.sql$/.test(n)).sort();
+    expect(nombres.indexOf("0005_privilegios_por_defecto.sql")).toBe(nombres.length - 1);
+    expect(nombres.indexOf("0004_permisos_acceso_gratis.sql")).toBe(nombres.length - 2);
+  });
+});
+
+describe("todas las migraciones: funciones de public sin EXECUTE para PUBLIC ni anon", () => {
+  const nombres = readdirSync(DIR).filter((n) => /^\d{4}_.*\.sql$/.test(n)).sort();
+  const textos = nombres.map((n) => sinComentariosDe(leer(n)));
+  const todo = textos.join("\n");
+
+  it("cada función creada en public tiene una revocación explícita de PUBLIC y anon", () => {
+    const funciones = [...todo.matchAll(/create (?:or replace )?function public\.(\w+)\(/g)].map((m) => m[1]);
+    expect(funciones.length).toBeGreaterThan(0);
+    for (const f of new Set(funciones)) {
+      const revocacion = new RegExp(`revoke (?:all|execute) on function public\\.${f}\\([^)]*\\) from [^;]*\\bpublic\\b[^;]*\\banon\\b`);
+      expect(todo, `falta revocar ${f} a PUBLIC y anon`).toMatch(revocacion);
+    }
+  });
+
+  it("ninguna migración concede EXECUTE de una función de public a anon", () => {
+    for (const t of textos) {
+      expect(t).not.toMatch(/grant (?:all|execute) on function public\.\w+\([^)]*\) to [^;]*\banon\b/);
+    }
   });
 });
